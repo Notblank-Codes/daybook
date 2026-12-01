@@ -10,6 +10,10 @@ import { setDue, setStatus, CAPTURE_COUNT_SQL } from '../data/actions';
 import { withUndo } from '../data/undo';
 import { isTodayEmpty, showCaptureHint } from '../core/today';
 import { usePersistent } from '../ui/usePersistent';
+import { useRitualHandled, useRitualPrefs, useStreak } from '../ui/useHabits';
+import { RitualCard, RitualSheet, type Ritual } from '../ui/Rituals';
+import { RecapCard, RecapSheet } from '../ui/Recap';
+import { recapDue, ritualDue } from '../core/habits';
 
 const FOCUS_CAP = 5;
 
@@ -31,6 +35,25 @@ export function Today({ goBuy }: { goBuy: () => void }) {
   const captured = useQuery<{ n: number }>(CAPTURE_COUNT_SQL).data[0]?.n;
 
   const [open, setOpen] = useState<Row | null>(null);
+
+  // Habit loop: streak, the ritual card at the chosen times, and the Sunday recap.
+  const st = useStreak();
+  const [prefs] = useRitualPrefs();
+  const [handled, setHandled] = useRitualHandled();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const ritualNow = ritualDue(now, prefs, handled, t);
+  const [ritual, setRitual] = useState<Ritual | null>(null);
+  const finishRitual = (k: Ritual) => {
+    setHandled({ ...handled, [k]: t });
+    setRitual(null);
+  };
+  const [recapSeen, setRecapSeen] = usePersistent<string | null>('recap.seen', null);
+  const recapSunday = recapDue(t, recapSeen);
+  const [recapOpen, setRecapOpen] = useState(false);
   const [showUpcoming, setShowUpcoming] = usePersistent('today.upcoming', false);
   const [showSomeday, setShowSomeday] = usePersistent('today.someday', false);
   const [showDone, setShowDone] = usePersistent('today.done', true);
@@ -54,6 +77,7 @@ export function Today({ goBuy }: { goBuy: () => void }) {
   const summary: string[] = [];
   if (focusTotal) summary.push(`${focusDone} of ${focusTotal} focus done`);
   else if (done.length) summary.push(`${done.length} done today`);
+  if (st.days >= 2) summary.push(`${st.days}-day streak`);
 
   const nothingYet = isTodayEmpty({
     focus: focus.length, due: due.length, waiting: waiting.length, anytime: anytime.length,
@@ -78,6 +102,10 @@ export function Today({ goBuy }: { goBuy: () => void }) {
         </div>
         {focusTotal > 0 && <ProgressRing done={focusDone} total={focusTotal} size={52} />}
       </header>
+      {ritualNow && !ritual && <RitualCard kind={ritualNow} onStart={() => setRitual(ritualNow)} onSkip={() => finishRitual(ritualNow)} />}
+      {recapSunday && !ritualNow && (
+        <RecapCard sunday={recapSunday} onOpen={() => setRecapOpen(true)} onDismiss={() => setRecapSeen(recapSunday)} />
+      )}
       {celebrate && (
         <p className="celebrate" role="status">
           ✦ Focus done. That's the day's real work. ✦
@@ -202,6 +230,16 @@ export function Today({ goBuy }: { goBuy: () => void }) {
       )}
 
       {open && <ItemSheet item={open} onClose={() => setOpen(null)} />}
+      {ritual && <RitualSheet kind={ritual} onDone={() => finishRitual(ritual)} onClose={() => setRitual(null)} />}
+      {recapOpen && recapSunday && (
+        <RecapSheet
+          sunday={recapSunday}
+          onClose={() => {
+            setRecapOpen(false);
+            setRecapSeen(recapSunday);
+          }}
+        />
+      )}
     </div>
   );
 }

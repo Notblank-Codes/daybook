@@ -9,7 +9,8 @@ import { Icon } from '../ds/icons';
 export function TodayAside({ goBuy, goJournal, goPlans }: { goBuy: () => void; goJournal: () => void; goPlans: () => void }) {
   const t = today();
   const buy = useQuery<{ price_minor: number | null; quantity: string | null; price_basis: string | null }>(
-    `SELECT price_minor, quantity, price_basis FROM items WHERE deleted_at IS NULL AND type = 'buy' AND status = 'open'`,
+    `SELECT price_minor, quantity, price_basis FROM items WHERE deleted_at IS NULL AND type = 'buy' AND status = 'open' AND (due_on IS NULL OR due_on <= ?)`,
+    [t],
   ).data;
   const entry = useQuery<{ text: string; mood: number | null }>(
     `SELECT text, mood FROM journal_entries WHERE deleted_at IS NULL AND entry_date = ? ORDER BY created_at DESC LIMIT 1`,

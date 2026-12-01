@@ -264,7 +264,7 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
 }
 
 export const MOODS = ['😞', '😕', '😐', '🙂', '😄'];
-const MOOD_NAMES = ['Rough', 'Meh', 'Okay', 'Good', 'Great'];
+export const MOOD_NAMES = ['Rough', 'Meh', 'Okay', 'Good', 'Great'];
 export function MoodPicker({ value, onChange }: { value: number | null; onChange?: (v: number | null) => void }) {
   return (
     <div className="ds-moods" role="radiogroup" aria-label="Mood">

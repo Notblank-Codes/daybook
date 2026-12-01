@@ -24,6 +24,7 @@ const items = new Table(
     status: column.text, // open | done | someday | let_go
     due_on: column.text,
     remind_at: column.text,
+    remind_before: column.integer, // v3: minutes before remind_at; NULL = at the time, -1 = off
     completed_at: column.text,
     focused_on: column.text,
     plan_id: column.text,
@@ -34,6 +35,7 @@ const items = new Table(
     unit: column.text, // v2
     price_basis: column.text, // v2: 'unit' | 'total' (NULL = total, as M1 showed it)
     recurrence_rule: column.text,
+    position: column.real, // v4: manual order of plan steps (1..n); NULL = not reordered
     ...timestamps,
   },
   {

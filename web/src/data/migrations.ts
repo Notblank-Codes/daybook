@@ -4,7 +4,10 @@
 // v1: M1 schema.
 // v2: items.unit and items.price_basis (Buy editor). Additive: PowerSync stores rows as JSON, so
 //     old rows simply read NULL for the new columns; no rewrite is needed.
-export const SCHEMA_VERSION = 2;
+// v3: items.remind_before (item editor reminder). Additive; NULL means "at the time", which is
+//     exactly what older timed items meant.
+// v4: items.position (plan step order). Additive.
+export const SCHEMA_VERSION = 4;
 const KEY = 'daybook.schemaVersion';
 
 export interface MigrationDeps {
@@ -80,6 +83,6 @@ export async function runMigrations() {
     getVersion: () => (stored || (hasData ? 1 : SCHEMA_VERSION)),
     setVersion: (v) => localStorage.setItem(KEY, String(v)),
     backup: async (label) => saveBackup(label, await exportJson()),
-    steps: { 2: async () => {} },
+    steps: { 2: async () => {}, 3: async () => {}, 4: async () => {} },
   });
 }

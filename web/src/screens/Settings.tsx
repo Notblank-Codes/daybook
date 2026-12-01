@@ -5,6 +5,8 @@ import { SyncPanel } from '../ui/SyncPanel';
 import { Segmented } from '../ds/components';
 import { getThemePref, setThemePref, type ThemePref } from '../ds/theme';
 import { listBackups } from '../data/migrations';
+import { HabitSettings } from '../ui/HabitSettings';
+import { AlertPermission } from '../ui/Reminders';
 
 export function Settings({ close }: { close: () => void }) {
   const [persisted, setPersisted] = useState<boolean | null>(null);
@@ -43,6 +45,16 @@ export function Settings({ close }: { close: () => void }) {
             { value: 'night', label: 'Night' },
           ]}
         />
+      </section>
+
+      <section>
+        <h2>Daily rituals</h2>
+        <HabitSettings />
+      </section>
+
+      <section>
+        <h2>Reminders</h2>
+        <AlertPermission />
       </section>
 
       <section>

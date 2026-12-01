@@ -47,14 +47,21 @@ export async function runUndo() {
 }
 
 /** Run a change to one row and offer a 5-second undo that restores exactly what changed. */
-export async function withUndo(table: Table, id: string, message: string, change: () => Promise<unknown>) {
+export async function withUndo<T>(
+  table: Table,
+  id: string,
+  message: string | ((result: T) => string),
+  change: () => Promise<T>,
+  alsoUndo?: (result: T) => Promise<void>, // e.g. remove the next copy a repeating item made
+) {
   const before = await db.getOptional<Row>(`SELECT * FROM ${table} WHERE id = ?`, [id]);
-  await change();
+  const result = await change();
   if (!before) return;
   const after = (await db.getOptional<Row>(`SELECT * FROM ${table} WHERE id = ?`, [id])) ?? {};
   const cols = changedColumns(before, after);
   if (!cols.length) return;
-  offerUndo(message, async () => {
+  offerUndo(typeof message === 'function' ? message(result) : message, async () => {
+    await alsoUndo?.(result);
     await db.execute(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, [
       ...cols.map((c) => before[c]),
       new Date().toISOString(),
