@@ -3,7 +3,7 @@
 `BRIEF.md` is the product spec. Never edit it unless Delodun asks.
 
 ## Current milestone
-**M2, sync** (in progress 2026-12-01). M1 (daily driver on the phones) is live.
+**v2** (brief posted 2026-12-01): P0 live; restyle next on branch `v2-restyle`. M2 sync is live (Delodun signed in, sign-ups off).
 - Supabase project `daybook` (ref `jhmypzsatzovzvonppef`), schema in `supabase/migrations/`. Auth: email + password, "Confirm email" off (the free tier's email OTP template can't be edited without custom SMTP, and magic links open in Safari, outside the iPhone home screen app). Turn "Allow new users to sign up" off once Delodun's account exists.
 - PowerSync Cloud free instance (EU), Supabase Auth as client auth, Sync Streams from `powersync/sync-rules.yaml`.
 Next: Mac app via Tauri, reminders.
@@ -99,7 +99,7 @@ Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at bui
 - **P0 release** on branch `v2-p0` (preview https://v2-p0.daybook-7m2.pages.dev).
   - All 11 P0 items are fixed, plus audit items A, B, D, F, G, H, I, J and K. C (edit journal entries) is in P1.6.
   - Verified with a Playwright script: 23 checks, phone and Mac, both themes.
-  - Waiting for Delodun's OK to merge to `main`.
+  - Approved and merged to `main` 2026-12-01 01:37 PT (live).
 - `supabase/migrations/20261201100000_buy_fields.sql` is **already applied** to the live Supabase project (2026-12-01), so `v2-p0` can merge safely. Rule for later: apply server column additions **before** deploying a client that writes them. Otherwise uploads fail with 42703 and retry forever.
 - Preview deployments have no sync variables (they are set for Production only). Previews run local-only, on their own origin, so they never touch real data.
 - Undo: `data/undo.ts` `withUndo(table, id, msg, change)` snapshots the row and writes back only the changed columns. A single toast shows for 5 s (`ui/UndoToast.tsx`).
