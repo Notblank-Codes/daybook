@@ -51,6 +51,12 @@ export default function App() {
 
   const current = TABS.find((t) => t.id === (tab === 'settings' ? lastTab : tab))!;
   const go = (t: Tab) => setTab(t);
+  // Opened from a password-reset email: go straight to Settings, where the new-password form is.
+  useEffect(() => {
+    const r = () => setTab('settings');
+    addEventListener('daybook:recovery', r);
+    return () => removeEventListener('daybook:recovery', r);
+  }, []);
   const goTab = useCallback((i: number) => setTab(TABS[i].id), []);
   const [searching, setSearching] = useState(false);
   const [found, setFound] = useState<Row | null>(null);

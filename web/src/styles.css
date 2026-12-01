@@ -392,6 +392,11 @@ h2 {
 .remind-btn { display: grid; place-items: center; width: var(--ds-tap); height: var(--ds-tap); border-radius: var(--ds-radius-row); flex: none; color: var(--ds-text-secondary); }
 .remind-btn:hover { background: var(--ds-surface-1); color: var(--ds-text-primary); }
 @media (min-width: 900px) { .remind-banner { margin: 0 0 var(--ds-space-2); } }
+.pw { position: relative; display: flex; }
+.signin .pw input { flex: 1; padding-right: calc(var(--ds-tap) + var(--ds-space-1)); }
+.pw-toggle { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: var(--ds-tap); height: var(--ds-tap); border-radius: var(--ds-radius-row); color: var(--ds-text-secondary); }
+.pw-toggle:hover { color: var(--ds-text-primary); }
+.form-msg { color: var(--ds-danger); }
 .keys-title { font-family: var(--ds-font-serif); font-size: var(--ds-text-lg); line-height: var(--ds-lh-lg); margin: 0 0 var(--ds-space-3); text-transform: none; letter-spacing: 0; color: var(--ds-text-primary); }
 .keys { margin: 0; }
 .keys > div { display: flex; justify-content: space-between; align-items: center; gap: var(--ds-space-3); min-height: 44px; border-bottom: var(--ds-hairline) solid var(--ds-border); }

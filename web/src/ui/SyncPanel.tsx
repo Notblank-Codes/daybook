@@ -2,13 +2,40 @@ import { useEffect, useState } from 'react';
 import { useStatus } from '@powersync/react';
 import { SYNC_CONFIGURED } from '../data/config';
 import { supabase } from '../data/supabase';
-import { signIn, createAccount, signOut } from '../data/sync';
+import { signIn, signOut, sendReset, setNewPassword, friendlyAuthError, recovering } from '../data/sync';
+import { Icon } from '../ds/icons';
+
+function PasswordInput({ value, onChange, autoComplete, placeholder, minLength }: { value: string; onChange: (v: string) => void; autoComplete: string; placeholder: string; minLength?: number }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="pw">
+      <input
+        type={show ? 'text' : 'password'}
+        autoComplete={autoComplete}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        minLength={minLength}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required
+      />
+      <button type="button" className="pw-toggle" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>
+        <Icon name={show ? 'eyeOff' : 'eye'} size={20} />
+      </button>
+    </div>
+  );
+}
+
+type Mode = 'signin' | 'forgot' | 'sent' | 'newpw';
 
 export function SyncPanel() {
   const status = useStatus();
   const [email, setEmail] = useState(() => localStorage.getItem('daybook.email') ?? '');
   const [password, setPassword] = useState('');
-  const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState<Mode>(recovering ? 'newpw' : 'signin');
   const [user, setUser] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -16,24 +43,43 @@ export function SyncPanel() {
   useEffect(() => {
     supabase?.auth.getSession().then(({ data }) => setUser(data.session?.user.email ?? null));
     const sub = supabase?.auth.onAuthStateChange((_e, s) => setUser(s?.user.email ?? null));
-    return () => sub?.data.subscription.unsubscribe();
+    const r = () => setMode('newpw');
+    addEventListener('daybook:recovery', r);
+    return () => {
+      sub?.data.subscription.unsubscribe();
+      removeEventListener('daybook:recovery', r);
+    };
   }, []);
 
   if (!SYNC_CONFIGURED) {
     return <p className="sub">Sync isn't switched on for this app yet. Everything is saved on this device.</p>;
   }
 
-  async function run(fn: () => Promise<void>) {
+  async function run(fn: () => Promise<void>, then?: Mode) {
     setBusy(true);
     setMsg('');
     try {
       await fn();
       setPassword('');
+      if (then) setMode(then);
     } catch (e) {
-      setMsg((e as Error).message);
+      setMsg(friendlyAuthError(e));
     } finally {
       setBusy(false);
     }
+  }
+
+  if (mode === 'newpw') {
+    return (
+      <form className="signin" onSubmit={(e) => (e.preventDefault(), run(() => setNewPassword(password), 'signin'))}>
+        <p className="sub">Choose a new password for {user ?? 'your account'}. Your lists on this device stay as they are.</p>
+        <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" placeholder="New password (8+ characters)" minLength={8} />
+        <button className="btn" disabled={busy}>
+          {busy ? 'One moment…' : 'Save new password'}
+        </button>
+        {msg && <p className="sub form-msg">{msg}</p>}
+      </form>
+    );
   }
 
   if (user) {
@@ -47,10 +93,26 @@ export function SyncPanel() {
         <button className="link-danger small" onClick={() => run(signOut)}>
           Sign out of sync on this device
         </button>
+        <p className="sub">Signing out only stops syncing. Everything stays on this device.</p>
       </div>
     );
   }
 
+  if (mode === 'sent') {
+    return (
+      <div className="signin">
+        <p className="sub">
+          If <b>{email}</b> has a Daybook account, a reset link is on its way. Open it, choose a new password, then sign in here with it. On iPhone the link opens in Safari;
+          that's fine.
+        </p>
+        <button type="button" className="inline-link small" onClick={() => setMode('signin')}>
+          Back to sign in
+        </button>
+      </div>
+    );
+  }
+
+  const forgot = mode === 'forgot';
   return (
     <form
       className="signin"
@@ -58,31 +120,26 @@ export function SyncPanel() {
         e.preventDefault();
         const em = email.trim();
         localStorage.setItem('daybook.email', em);
-        run(() => (creating ? createAccount(em, password) : signIn(em, password)));
+        if (forgot) run(() => sendReset(em), 'sent');
+        else run(() => signIn(em, password));
       }}
     >
       <p className="sub">
-        {creating
-          ? 'Create your Daybook account once. Then sign in with it on each device.'
-          : "Sign in once on each device to sync your lists between them. Nothing you've added is lost."}
+        {forgot ? "Enter your email and we'll send a link to choose a new password." : "Sign in once on each device to sync your lists between them. Nothing you've added is lost."}
       </p>
-      <input type="email" inputMode="email" autoComplete="email" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input
-        type="password"
-        autoComplete={creating ? 'new-password' : 'current-password'}
-        placeholder={creating ? 'Choose a password (8+ characters)' : 'Password'}
-        minLength={creating ? 8 : undefined}
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-      />
+      <input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="Your email" aria-label="Your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      {!forgot && <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" placeholder="Password" />}
       <button className="btn" disabled={busy}>
-        {busy ? 'One moment…' : creating ? 'Create account' : 'Sign in'}
+        {busy ? 'One moment…' : forgot ? 'Send reset link' : 'Sign in'}
       </button>
-      <button type="button" className="inline-link small" onClick={() => { setCreating(!creating); setMsg(''); }}>
-        {creating ? 'I already have an account' : 'First time? Create your account'}
+      <button type="button" className="inline-link small" onClick={() => (setMode(forgot ? 'signin' : 'forgot'), setMsg(''))}>
+        {forgot ? 'Back to sign in' : 'Forgot your password?'}
       </button>
-      {msg && <p className="sub">{msg}</p>}
+      {msg && (
+        <p className="sub form-msg" role="alert">
+          {msg}
+        </p>
+      )}
     </form>
   );
 }
