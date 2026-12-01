@@ -24,6 +24,7 @@ const items = new Table(
     status: column.text, // open | done | someday | let_go
     due_on: column.text,
     remind_at: column.text,
+    remind_before: column.integer, // v3: minutes before remind_at; NULL = at the time, -1 = off
     completed_at: column.text,
     focused_on: column.text,
     plan_id: column.text,

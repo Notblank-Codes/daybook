@@ -1,7 +1,9 @@
 // Every write in the app goes through here. All writes are local and instant.
 import { db } from './db';
 import type { Parsed, ItemKind } from '../core/parse';
-import { today } from '../core/dates';
+import { atTime, timeOf, today } from '../core/dates';
+import { nextDue, parseRule } from '../core/recur';
+import type { ItemRow as ItemRowFull } from './schema';
 
 const now = () => new Date().toISOString();
 export const newId = () => crypto.randomUUID();
@@ -160,3 +162,56 @@ export async function renamePlan(id: string, title: string) {
 
 /** How many things have ever been captured (used to retire the syntax hint). */
 export const CAPTURE_COUNT_SQL = `SELECT (SELECT count(*) FROM items WHERE type != 'plan_step') + (SELECT count(*) FROM plans) + (SELECT count(*) FROM journal_entries) AS n`;
+
+/** Everything the full item editor can change. Only the fields passed are written. */
+export interface ItemFields {
+  title?: string;
+  notes?: string | null;
+  due_on?: string | null;
+  remind_at?: string | null;
+  remind_before?: number | null;
+  recurrence_rule?: string | null;
+  type?: 'do' | 'buy' | 'plan_step';
+  plan_id?: string | null;
+}
+const ITEM_FIELDS = ['title', 'notes', 'due_on', 'remind_at', 'remind_before', 'recurrence_rule', 'type', 'plan_id'] as const;
+
+export async function updateItem(id: string, f: ItemFields) {
+  const cols = ITEM_FIELDS.filter((k) => k in f);
+  if (!cols.length) return;
+  await db.execute(`UPDATE items SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, [
+    ...cols.map((c) => f[c] ?? null),
+    now(),
+    id,
+  ]);
+}
+
+/**
+ * Complete an item. A repeating one hands its rule to a fresh copy on the next date (so today's
+ * done row stays in history). Returns the new copy, so undo can remove it.
+ */
+export async function completeItem(id: string): Promise<{ id: string; dueOn: string } | null> {
+  const item = await db.getOptional<ItemRowFull>(`SELECT * FROM items WHERE id = ?`, [id]);
+  const rule = parseRule(item?.recurrence_rule);
+  if (!item || !rule) {
+    await setDone(id, true);
+    return null;
+  }
+  const ts = now();
+  const nextOn = nextDue(rule, item.due_on, today());
+  const nextRemind = item.remind_at ? atTime(nextOn, timeOf(item.remind_at)) : null;
+  const copy = newId();
+  await db.writeTransaction(async (tx) => {
+    await tx.execute(`UPDATE items SET status = 'done', completed_at = ?, recurrence_rule = NULL, updated_at = ? WHERE id = ?`, [ts, ts, id]);
+    await tx.execute(
+      `INSERT INTO items (id, type, title, notes, status, due_on, remind_at, remind_before, recurrence_rule, plan_id, list_group,
+         price_minor, currency, quantity, unit, price_basis, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [copy, item.type, item.title, item.notes, nextOn, nextRemind, item.remind_before, item.recurrence_rule, item.plan_id,
+        item.list_group, item.price_minor, item.currency, item.quantity, item.unit, item.price_basis, ts, ts],
+    );
+  });
+  return { id: copy, dueOn: nextOn };
+}
+
+export const activePlansSql = `SELECT id, title FROM plans WHERE deleted_at IS NULL AND archived_at IS NULL ORDER BY created_at`;

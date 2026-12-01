@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { ItemRow as Item } from '../data/schema';
-import { setDone, setFocus } from '../data/actions';
+import { completeItem, setDone, setFocus, softDelete } from '../data/actions';
 import { withUndo } from '../data/undo';
 import { lineTotal } from '../core/buy';
 import { friendlyDate, friendlyTime } from '../core/dates';
+import { describeRule, parseRule } from '../core/recur';
 import { formatNaira } from '../core/parse';
 import { haptic } from './feedback';
 import { Icon } from '../ds/icons';
@@ -31,7 +32,17 @@ export function ItemRow({
       setPopping(true);
       haptic('done');
       // Let the check animation play before the row moves to "Done today".
-      setTimeout(() => withUndo('items', item.id, `Done: ${item.title}`, () => setDone(item.id, true)), 950);
+      setTimeout(
+        () =>
+          withUndo(
+            'items',
+            item.id,
+            (next) => (next ? `Done. Next one: ${friendlyDate(next.dueOn)}` : `Done: ${item.title}`),
+            () => completeItem(item.id),
+            async (next) => void (next && (await softDelete('items', next.id))),
+          ),
+        950,
+      );
     } else {
       await setDone(item.id, false);
     }
@@ -49,7 +60,8 @@ export function ItemRow({
     );
   if (item.list_group) meta.push(item.list_group);
   if (item.plan_title) meta.push(item.plan_title);
-  if (item.recurrence_rule) meta.push('Repeats');
+  const rule = parseRule(item.recurrence_rule);
+  if (rule) meta.push(describeRule(rule, item.due_on));
 
   return (
     <li className={'item' + (done ? ' item-done' : '') + (popping ? ' item-pop' : '')}>

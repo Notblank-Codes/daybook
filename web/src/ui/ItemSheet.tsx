@@ -1,18 +1,44 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@powersync/react';
 import type { Row } from './ItemRow';
-import { setDue, setStatus, softDelete, updateItemText, setFocus, setDone, updateBuy } from '../data/actions';
+import { setStatus, softDelete, setFocus, setDone, updateBuy, updateItem, activePlansSql, type ItemFields } from '../data/actions';
 import { withUndo } from '../data/undo';
-import { addDays, today } from '../core/dates';
+import { addDays, atTime, friendlyDate, timeOf, today } from '../core/dates';
 import { joinQuantity, lineTotal, readNaira, splitQuantity, type PriceBasis } from '../core/buy';
+import { defaultRepeat, describeRule, formatRule, parseRule, type Repeat } from '../core/recur';
 import { formatNaira } from '../core/parse';
 import { Segmented } from '../ds/components';
+import { Icon, type IconName } from '../ds/icons';
 
-/** Bottom sheet for one item, done or not: rename, move, park, let go, delete (all undoable). */
+const REMINDERS: { value: number; label: string }[] = [
+  { value: 0, label: 'At the time' },
+  { value: 10, label: '10 minutes before' },
+  { value: 30, label: '30 minutes before' },
+  { value: 60, label: '1 hour before' },
+  { value: 1440, label: '1 day before' },
+  { value: -1, label: 'No reminder' },
+];
+type RepeatChoice = 'never' | 'daily' | 'weekly' | 'monthly' | 'days';
+
+function repeatChoice(r: Repeat | null): RepeatChoice {
+  if (!r) return 'never';
+  if (r.freq === 'daily') return r.every === 1 ? 'daily' : 'days';
+  return r.freq;
+}
+
+/** Full editor for one item: name, notes, date, time, reminder, repeat, type and plan, plus quick moves. All undoable. */
 export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void }) {
-  const [title, setTitle] = useState(item.title ?? '');
   const t = today();
   const done = item.status === 'done';
   const isBuy = item.type === 'buy';
+  const plans = useQuery<{ id: string; title: string }>(activePlansSql).data;
+
+  const [title, setTitle] = useState(item.title ?? '');
+  const [notes, setNotes] = useState(item.notes ?? '');
+  const [date, setDate] = useState(item.due_on ?? '');
+  const [time, setTime] = useState(timeOf(item.remind_at));
+  const [before, setBefore] = useState<number>(item.remind_before ?? 0);
+  const [repeat, setRepeat] = useState<Repeat | null>(parseRule(item.recurrence_rule));
 
   // Buy fields. Old rows keep "2 bags" in quantity; split it for editing.
   const q0 = item.unit ? { qty: item.quantity ? parseFloat(item.quantity) : null, unit: item.unit } : splitQuantity(item.quantity);
@@ -25,6 +51,7 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
   const qtyNum = qty.trim() ? parseFloat(qty.replace(',', '.')) : null;
 
   const sheet = useRef<HTMLDivElement>(null);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && saveAndClose();
     addEventListener('keydown', k);
@@ -34,10 +61,38 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
     // Keyboard users (Mac) land in the sheet; on phones we don't pop the keyboard uninvited.
     if (matchMedia('(pointer: fine)').matches) sheet.current?.querySelector<HTMLElement>('input')?.focus({ preventScroll: true });
   }, []);
+  useEffect(() => {
+    const n = notesRef.current;
+    if (n) {
+      n.style.height = 'auto';
+      n.style.height = n.scrollHeight + 'px';
+    }
+  }, [notes]);
 
-  async function saveFields() {
+  /** The editor's fields that differ from the stored row. `dateOverride` is used by the quick buttons. */
+  function changes(dateOverride?: string | null): ItemFields {
+    const f: ItemFields = {};
     const name = title.trim() || item.title || '';
+    if (name !== item.title) f.title = name;
+    const n = notes.trim() || null;
+    if (n !== (item.notes || null)) f.notes = n;
+    if (isBuy || done) return f;
+    const d = dateOverride !== undefined ? dateOverride : date || null;
+    // A time needs a day; a time without one means today.
+    const day = d ?? (time ? t : null);
+    if (day !== (item.due_on ?? null)) f.due_on = day;
+    const remind = day ? atTime(day, time) : null;
+    if (remind !== (item.remind_at ?? null)) f.remind_at = remind;
+    const b = remind ? before : null;
+    if ((b === 0 ? null : b) !== (item.remind_before ?? null)) f.remind_before = b === 0 ? null : b;
+    const rule = formatRule(repeat);
+    if (rule !== (item.recurrence_rule ?? null)) f.recurrence_rule = rule;
+    return f;
+  }
+
+  async function saveFields(dateOverride?: string | null) {
     if (isBuy) {
+      const name = title.trim() || item.title || '';
       const pm = priceMinor === undefined ? item.price_minor : priceMinor;
       const quantity = qtyNum != null && !isNaN(qtyNum) ? String(qtyNum) : null;
       const changed =
@@ -45,7 +100,12 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
         pm !== item.price_minor || basis !== (item.price_basis === 'unit' ? 'unit' : 'total') || (group.trim() || null) !== (item.list_group || null);
       if (changed)
         await updateBuy(item.id, { title: name, quantity, unit: unit.trim() || null, priceMinor: pm ?? null, priceBasis: basis, group: group.trim() || null });
-    } else if (name !== item.title) await updateItemText(item.id, name);
+      const n = notes.trim() || null;
+      if (n !== (item.notes || null)) await updateItem(item.id, { notes: n });
+      return;
+    }
+    const f = changes(dateOverride);
+    if (Object.keys(f).length) await updateItem(item.id, f);
   }
 
   async function act(fn: () => Promise<unknown>) {
@@ -58,6 +118,25 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
     onClose();
   }
   const undoable = (msg: string, fn: () => Promise<unknown>) => act(() => withUndo('items', item.id, msg, fn));
+  /** Quick date buttons keep the chosen time and repeat, and close the sheet. */
+  const quickDate = async (d: string | null) => {
+    await withUndo('items', item.id, d ? `Moved to ${friendlyDate(d)}: ${item.title}` : `No date: ${item.title}`, async () => {
+      await saveFields(d);
+      if (item.status !== 'open') await setStatus(item.id, 'open');
+    });
+    onClose();
+  };
+  /** Type and plan changes move the item to another list, so they apply at once with undo. */
+  const move = (msg: string, f: ItemFields) => undoable(msg, () => updateItem(item.id, f));
+
+  const choice = repeatChoice(repeat);
+  const anchor = date || t;
+  const setChoice = (c: RepeatChoice) => {
+    if (c === 'never') setRepeat(null);
+    else if (c === 'days') setRepeat({ freq: 'daily', every: repeat?.freq === 'daily' && repeat.every > 1 ? repeat.every : 2 });
+    else setRepeat(defaultRepeat(c, anchor));
+  };
+  const plan = plans.find((p) => p.id === item.plan_id);
 
   return (
     <div className="sheet-backdrop" onClick={saveAndClose}>
@@ -69,6 +148,15 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && saveAndClose()}
         />
+        <textarea
+          ref={notesRef}
+          className="sheet-notes"
+          aria-label="Notes"
+          placeholder="Add notes"
+          rows={1}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
 
         {done && (
           <button className="sheet-wide" onClick={() => act(() => setDone(item.id, false))}>
@@ -76,7 +164,7 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
           </button>
         )}
 
-        {isBuy ? (
+        {isBuy && (
           <div className="buy-fields">
             <label className="field">
               <span>Quantity</span>
@@ -112,25 +200,112 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
               <input value={group} onChange={(e) => setGroup(e.target.value)} placeholder="e.g. Market, Shoprite, Pharmacy" />
             </label>
           </div>
-        ) : (
-          !done && (
-            <>
-              <div className="sheet-grid">
-                <button onClick={() => act(() => setDue(item.id, t))}>Today</button>
-                <button onClick={() => act(() => setDue(item.id, addDays(t, 1)))}>Tomorrow</button>
-                <label className="sheet-date">
-                  Pick a date
-                  <input type="date" onChange={(e) => e.target.value && act(() => setDue(item.id, e.target.value))} />
-                </label>
-                <button onClick={() => act(() => setDue(item.id, null))}>No date</button>
-                <button onClick={() => act(() => setFocus(item.id, !item.focused_on))}>{item.focused_on ? 'Unfocus' : 'Focus today'}</button>
-                <button onClick={() => undoable(`Moved to Someday: ${item.title}`, () => setStatus(item.id, 'someday'))}>Someday</button>
-              </div>
-              <button className="sheet-letgo" onClick={() => undoable(`Let go: ${item.title}`, () => setStatus(item.id, 'let_go'))}>
-                Let it go. That's fine.
-              </button>
-            </>
-          )
+        )}
+
+        {!isBuy && !done && (
+          <>
+            <div className="sheet-grid">
+              <button onClick={() => quickDate(t)}>Today</button>
+              <button onClick={() => quickDate(addDays(t, 1))}>Tomorrow</button>
+              <button onClick={() => quickDate(addDays(t, 7))}>Next week</button>
+              <button onClick={() => quickDate(null)}>No date</button>
+              <button onClick={() => act(() => setFocus(item.id, !item.focused_on))}>{item.focused_on ? 'Unfocus' : 'Focus today'}</button>
+              <button onClick={() => undoable(`Moved to Someday: ${item.title}`, () => setStatus(item.id, 'someday'))}>Someday</button>
+            </div>
+
+            <div className="sheet-rows">
+              <FieldRow icon="calendar" label="Date">
+                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                {date && <ClearBtn label="Clear date" onClick={() => (setDate(''), setTime(''), setRepeat(null))} />}
+              </FieldRow>
+              <FieldRow icon="clock" label="Time">
+                <input type="time" value={time} onChange={(e) => (setTime(e.target.value), !date && e.target.value && setDate(t))} />
+                {time && <ClearBtn label="Clear time" onClick={() => setTime('')} />}
+              </FieldRow>
+              <FieldRow icon="bell" label="Reminder" note={time ? (before >= 0 ? 'Alerts arrive in a later update' : undefined) : 'Set a time to get a reminder'}>
+                <select value={time ? before : ''} disabled={!time} onChange={(e) => setBefore(Number(e.target.value))} aria-label="Reminder">
+                  {!time && <option value="">None</option>}
+                  {REMINDERS.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </FieldRow>
+              <FieldRow icon="repeat" label="Repeat" note={repeat ? describeRule(repeat, anchor) + (date ? '' : ', starting today') : undefined}>
+                <select value={choice} onChange={(e) => setChoice(e.target.value as RepeatChoice)} aria-label="Repeat">
+                  <option value="never">Never</option>
+                  <option value="daily">Every day</option>
+                  <option value="weekly">Every week</option>
+                  <option value="monthly">Every month</option>
+                  <option value="days">Every few days</option>
+                </select>
+                {choice === 'days' && repeat?.freq === 'daily' && (
+                  <input
+                    className="sheet-n"
+                    type="number"
+                    inputMode="numeric"
+                    min={2}
+                    max={365}
+                    aria-label="Number of days"
+                    value={repeat.every}
+                    onChange={(e) => setRepeat({ freq: 'daily', every: Math.min(365, Math.max(1, Number(e.target.value) || 1)) })}
+                  />
+                )}
+              </FieldRow>
+            </div>
+          </>
+        )}
+
+        {!done && (
+          <div className="sheet-rows">
+            <FieldRow icon="tag" label="Type">
+              <Segmented
+                label="Type"
+                value={isBuy ? 'buy' : 'do'}
+                onChange={(v) =>
+                  v === (isBuy ? 'buy' : 'do')
+                    ? undefined
+                    : v === 'buy'
+                    ? move(`Moved to Buy: ${item.title}`, { type: 'buy', plan_id: null, recurrence_rule: null })
+                    : move(`Moved to Today: ${item.title}`, { type: 'do' })
+                }
+                options={[
+                  { value: 'do', label: 'To do' },
+                  { value: 'buy', label: 'To buy' },
+                ]}
+              />
+            </FieldRow>
+            {!isBuy && (
+              <FieldRow icon="plans" label="Plan">
+                <select
+                  aria-label="Plan"
+                  value={item.plan_id ?? ''}
+                  onChange={(e) => {
+                    const id = e.target.value || null;
+                    const p = plans.find((x) => x.id === id);
+                    move(p ? `Added to ${p.title}: ${item.title}` : `Removed from ${plan?.title ?? 'plan'}: ${item.title}`, {
+                      plan_id: id,
+                      type: id ? 'plan_step' : 'do',
+                    });
+                  }}
+                >
+                  <option value="">Not in a plan</option>
+                  {plans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
+                  ))}
+                </select>
+              </FieldRow>
+            )}
+          </div>
+        )}
+
+        {!isBuy && !done && (
+          <button className="sheet-letgo" onClick={() => undoable(`Let go: ${item.title}`, () => setStatus(item.id, 'let_go'))}>
+            Let it go. That's fine.
+          </button>
         )}
 
         <div className="sheet-foot">
@@ -143,5 +318,24 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
         </div>
       </div>
     </div>
+  );
+}
+
+function FieldRow({ icon, label, note, children }: { icon: IconName; label: string; note?: string; children: React.ReactNode }) {
+  return (
+    <div className="frow">
+      <Icon name={icon} size={20} />
+      <span className="frow-label">{label}</span>
+      <div className="frow-ctl">{children}</div>
+      {note && <span className="frow-note">{note}</span>}
+    </div>
+  );
+}
+
+function ClearBtn({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button className="frow-clear" aria-label={label} onClick={onClick}>
+      <Icon name="close" size={16} />
+    </button>
   );
 }

@@ -59,3 +59,20 @@ export function longDate(s: string): string {
   const full = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   return `${full[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
+
+/** 'HH:MM' (local) of an ISO timestamp, for <input type="time">. */
+export function timeOf(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** A local date plus a local 'HH:MM' as an ISO timestamp (null without a time). */
+export function atTime(date: string, time: string | null | undefined): string | null {
+  if (!time) return null;
+  const [h, m] = time.split(':').map(Number);
+  if (isNaN(h) || isNaN(m)) return null;
+  const d = fromLocalDate(date);
+  d.setHours(h, m, 0, 0);
+  return d.toISOString();
+}
