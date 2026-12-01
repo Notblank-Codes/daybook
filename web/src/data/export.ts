@@ -1,6 +1,6 @@
 // One-tap export of everything: JSON (complete, re-importable) and Markdown (readable).
 import { db } from './db';
-import { MOODS } from '../screens/Journal';
+import { MOODS } from '../ds/components';
 import { formatNaira } from '../core/parse';
 
 const TABLES = ['items', 'plans', 'journal_entries'] as const;

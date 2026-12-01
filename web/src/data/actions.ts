@@ -244,3 +244,9 @@ export async function updatePlan(id: string, f: { title?: string; notes?: string
   if (!cols.length) return;
   await db.execute(`UPDATE plans SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, [...cols.map((c) => f[c] ?? null), now(), id]);
 }
+
+export async function updateJournal(id: string, f: { text?: string; mood?: number | null; entry_date?: string }) {
+  const cols = (['text', 'mood', 'entry_date'] as const).filter((k) => k in f);
+  if (!cols.length) return;
+  await db.execute(`UPDATE journal_entries SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, [...cols.map((c) => f[c] ?? null), now(), id]);
+}

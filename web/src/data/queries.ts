@@ -87,7 +87,11 @@ export const buyQueries = (today: string, clearedAt: string | null = null) => ({
   },
 });
 
-export const journalQueries = (sinceDate: string) => ({
+export const journalQueries = (sinceDate: string, onThisDay: string[] = []) => ({
+  onThisDay: {
+    sql: `SELECT * FROM journal_entries WHERE ${LIVE} AND entry_date IN (${onThisDay.map(() => '?').join(', ') || "''"}) ORDER BY entry_date DESC, created_at`,
+    params: onThisDay,
+  },
   entries: {
     sql: `SELECT * FROM journal_entries WHERE ${LIVE} AND entry_date >= ? ORDER BY entry_date DESC, created_at`,
     params: [sinceDate],
