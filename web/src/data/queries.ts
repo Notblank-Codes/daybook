@@ -48,21 +48,32 @@ export const todayQueries = (today: string) => {
       params: [startOfTodayIso()],
     },
     buyCount: {
-      sql: `SELECT count(*) AS n FROM items WHERE ${LIVE} AND type = 'buy' AND status = 'open'`,
-      params: [],
+      sql: `SELECT count(*) AS n FROM items WHERE ${LIVE} AND type = 'buy' AND status = 'open' AND (due_on IS NULL OR due_on <= ?)`,
+      params: [today],
     },
   };
 };
 
-export const buyQueries = () => ({
+/** `clearedAt`: "Clear checked" hides cart items checked before this moment (ISO), on this device. */
+export const buyQueries = (today: string, clearedAt: string | null = null) => ({
+  // Repeating Buy items wait off the list until their date comes round.
   open: {
-    sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'buy' AND status = 'open' ORDER BY created_at`,
-    params: [],
+    sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'buy' AND status = 'open' AND (due_on IS NULL OR due_on <= ?) ORDER BY created_at`,
+    params: [today],
+  },
+  comingBack: {
+    sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'buy' AND status = 'open' AND due_on > ? ORDER BY due_on`,
+    params: [today],
   },
   inCart: {
     sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'buy' AND status = 'done' AND completed_at >= ?
           ORDER BY completed_at DESC`,
-    params: [startOfTodayIso()],
+    params: [clearedAt && clearedAt > startOfTodayIso() ? clearedAt : startOfTodayIso()],
+  },
+  groups: {
+    sql: `SELECT list_group AS g, count(*) AS n FROM items WHERE ${LIVE} AND type = 'buy' AND trim(coalesce(list_group, '')) != ''
+          GROUP BY lower(list_group) ORDER BY n DESC LIMIT 30`,
+    params: [],
   },
   // Things bought often that aren't on the list right now.
   frequent: {

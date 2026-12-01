@@ -35,9 +35,10 @@ export async function saveCapture(parsed: Parsed, raw: string): Promise<Captured
   }
   let price = parsed.priceMinor ?? null;
   if (parsed.kind === 'buy' && price == null) price = await lastPrice(parsed.title);
+  const group = parsed.kind === 'buy' ? await lastGroup(parsed.title) : null;
   await db.execute(
-    `INSERT INTO items (id, type, title, status, due_on, remind_at, quantity, price_minor, currency, created_at, updated_at)
-     VALUES (?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO items (id, type, title, status, due_on, remind_at, quantity, price_minor, currency, list_group, created_at, updated_at)
+     VALUES (?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       parsed.kind,
@@ -47,6 +48,7 @@ export async function saveCapture(parsed: Parsed, raw: string): Promise<Captured
       parsed.quantity ?? null,
       price,
       price != null ? 'NGN' : null,
+      group,
       ts,
       ts,
     ],
@@ -108,6 +110,16 @@ export async function lastPrice(title: string): Promise<number | null> {
   return row?.price_minor ?? null;
 }
 
+/** Category or store last used for an item with this name, so Buy learns where things live. */
+export async function lastGroup(title: string): Promise<string | null> {
+  const row = await db.getOptional<{ list_group: string }>(
+    `SELECT list_group FROM items WHERE type = 'buy' AND lower(title) = lower(?) AND trim(coalesce(list_group, '')) != ''
+     AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 1`,
+    [title.trim()],
+  );
+  return row?.list_group ?? null;
+}
+
 /** Re-add a frequent item to the Buy list (with its remembered price). */
 export async function quickAddBuy(title: string) {
   return saveCapture({ kind: 'buy', title }, `b ${title}`);
@@ -148,7 +160,7 @@ export interface BuyFields {
   group: string | null;
 }
 
-/** Save the Buy editor. The category/store is remembered for this item name (see groupFor). */
+/** Save the Buy editor. The category/store is remembered for this item name (see lastGroup). */
 export async function updateBuy(id: string, f: BuyFields) {
   await db.execute(
     `UPDATE items SET title = ?, quantity = ?, unit = ?, price_minor = ?, currency = ?, price_basis = ?, list_group = ?, updated_at = ? WHERE id = ?`,

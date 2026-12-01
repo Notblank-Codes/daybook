@@ -33,3 +33,26 @@ export function readNaira(text: string): number | null | undefined {
   const mult = m[2] === 'k' ? 1_000 : m[2] === 'm' ? 1_000_000 : 1;
   return Math.round(parseFloat(m[1]) * mult * 100);
 }
+
+type Priced = { price_minor?: number | null; quantity?: string | null; price_basis?: string | null };
+
+/** Store mode totals: what's in the cart (spent), what's still on the list (left), and lines with no price. */
+export function storeTotals(open: Priced[], cart: Priced[]): { spent: number; left: number; unpriced: number } {
+  const sum = (rows: Priced[]) => rows.reduce((s, r) => s + lineTotal(r.price_minor, r.quantity, r.price_basis), 0);
+  return { spent: sum(cart), left: sum(open), unpriced: open.filter((r) => r.price_minor == null).length };
+}
+
+export const NO_GROUP = 'Other';
+
+/** Rows grouped by category or store, in A–Z order with "Other" last; order inside a group is kept. */
+export function groupRows<T extends { list_group?: string | null }>(rows: T[]): { group: string; rows: T[] }[] {
+  const map = new Map<string, T[]>();
+  for (const r of rows) {
+    const g = r.list_group?.trim() || NO_GROUP;
+    const key = [...map.keys()].find((k) => k.toLowerCase() === g.toLowerCase()) ?? g;
+    map.set(key, [...(map.get(key) ?? []), r]);
+  }
+  return [...map.entries()]
+    .sort(([a], [b]) => (a === NO_GROUP ? 1 : b === NO_GROUP ? -1 : a.localeCompare(b)))
+    .map(([group, rows]) => ({ group, rows }));
+}

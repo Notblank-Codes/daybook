@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joinQuantity, lineTotal, readNaira, splitQuantity } from './buy';
+import { groupRows, joinQuantity, lineTotal, readNaira, splitQuantity, storeTotals } from './buy';
 
 describe('buy maths', () => {
   it('splits quantity text', () => {
@@ -27,5 +27,30 @@ describe('buy maths', () => {
     expect(readNaira('1.2m')).toBe(120_000_000);
     expect(readNaira('')).toBeNull();
     expect(readNaira('abc')).toBeUndefined();
+  });
+});
+
+describe('store mode', () => {
+  it('adds spent, left and counts unpriced lines', () => {
+    const open = [
+      { price_minor: 100_00, quantity: '2', price_basis: 'unit' },
+      { price_minor: null, quantity: '1' },
+      { price_minor: 50_00, quantity: '3', price_basis: 'total' },
+    ];
+    const cart = [{ price_minor: 45_000_00, quantity: '2 bags', price_basis: null }];
+    expect(storeTotals(open, cart)).toEqual({ spent: 45_000_00, left: 250_00, unpriced: 1 });
+    expect(storeTotals([], [])).toEqual({ spent: 0, left: 0, unpriced: 0 });
+  });
+  it('groups by category, A to Z, Other last, case-insensitive', () => {
+    const g = groupRows([
+      { id: 1, list_group: 'Market' },
+      { id: 2, list_group: null },
+      { id: 3, list_group: 'Chemist' },
+      { id: 4, list_group: 'market' },
+      { id: 5, list_group: ' ' },
+    ]);
+    expect(g.map((x) => x.group)).toEqual(['Chemist', 'Market', 'Other']);
+    expect(g[1].rows.map((r) => r.id)).toEqual([1, 4]);
+    expect(g[2].rows.map((r) => r.id)).toEqual([2, 5]);
   });
 });

@@ -17,11 +17,13 @@ export function ItemRow({
   onOpen,
   showFocus = true,
   showDate = true,
+  showGroup = true,
 }: {
   item: Row;
   onOpen?: (item: Row) => void;
   showFocus?: boolean;
   showDate?: boolean;
+  showGroup?: boolean;
 }) {
   const [popping, setPopping] = useState(false);
   const done = item.status === 'done';
@@ -104,7 +106,7 @@ export function ItemRow({
         ? `${formatNaira(item.price_minor)} each · ${formatNaira(lineTotal(item.price_minor, item.quantity, 'unit'))}`
         : formatNaira(item.price_minor),
     );
-  if (item.list_group) meta.push(item.list_group);
+  if (item.list_group && showGroup) meta.push(item.list_group);
   if (item.plan_title) meta.push(item.plan_title);
   const rule = parseRule(item.recurrence_rule);
   if (rule) meta.push(describeRule(rule, item.due_on));

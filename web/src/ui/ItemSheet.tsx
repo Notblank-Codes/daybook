@@ -3,6 +3,7 @@ import { useQuery } from '@powersync/react';
 import type { Row } from './ItemRow';
 import { setStatus, softDelete, setFocus, setDone, updateBuy, updateItem, activePlansSql, type ItemFields } from '../data/actions';
 import { withUndo } from '../data/undo';
+import { buyQueries } from '../data/queries';
 import { addDays, atTime, friendlyDate, timeOf, today } from '../core/dates';
 import { joinQuantity, lineTotal, readNaira, splitQuantity, type PriceBasis } from '../core/buy';
 import { defaultRepeat, describeRule, formatRule, parseRule, type Repeat } from '../core/recur';
@@ -32,6 +33,7 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
   const done = item.status === 'done';
   const isBuy = item.type === 'buy';
   const plans = useQuery<{ id: string; title: string }>(activePlansSql).data;
+  const groups = useQuery<{ g: string }>(buyQueries(today()).groups.sql).data;
 
   const [title, setTitle] = useState(item.title ?? '');
   const [notes, setNotes] = useState(item.notes ?? '');
@@ -101,7 +103,11 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
       if (changed)
         await updateBuy(item.id, { title: name, quantity, unit: unit.trim() || null, priceMinor: pm ?? null, priceBasis: basis, group: group.trim() || null });
       const n = notes.trim() || null;
-      if (n !== (item.notes || null)) await updateItem(item.id, { notes: n });
+      const rule = formatRule(repeat);
+      const extra: ItemFields = {};
+      if (n !== (item.notes || null)) extra.notes = n;
+      if (rule !== (item.recurrence_rule ?? null)) extra.recurrence_rule = rule;
+      if (Object.keys(extra).length) await updateItem(item.id, extra);
       return;
     }
     const f = changes(dateOverride);
@@ -137,6 +143,29 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
     else setRepeat(defaultRepeat(c, anchor));
   };
   const plan = plans.find((p) => p.id === item.plan_id);
+  const repeatRow = (
+    <FieldRow icon="repeat" label="Repeat" note={repeat ? (isBuy ? `Back on the list ${describeRule(repeat, anchor).toLowerCase()} after you buy it` : describeRule(repeat, anchor) + (date ? '' : ', starting today')) : undefined}>
+      <select value={choice} onChange={(e) => setChoice(e.target.value as RepeatChoice)} aria-label="Repeat">
+        <option value="never">Never</option>
+        <option value="daily">Every day</option>
+        <option value="weekly">Every week</option>
+        <option value="monthly">Every month</option>
+        <option value="days">Every few days</option>
+      </select>
+      {choice === 'days' && repeat?.freq === 'daily' && (
+        <input
+          className="sheet-n"
+          type="number"
+          inputMode="numeric"
+          min={2}
+          max={365}
+          aria-label="Number of days"
+          value={repeat.every}
+          onChange={(e) => setRepeat({ freq: 'daily', every: Math.min(365, Math.max(1, Number(e.target.value) || 1)) })}
+        />
+      )}
+    </FieldRow>
+  );
 
   return (
     <div className="sheet-backdrop" onClick={saveAndClose}>
@@ -197,10 +226,16 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
             </div>
             <label className="field field-wide">
               <span>Category or store</span>
-              <input value={group} onChange={(e) => setGroup(e.target.value)} placeholder="e.g. Market, Shoprite, Pharmacy" />
+              <input value={group} onChange={(e) => setGroup(e.target.value)} placeholder="e.g. Market, Shoprite, Pharmacy" list="buy-groups" />
+              <datalist id="buy-groups">
+                {groups.map((g) => (
+                  <option key={g.g} value={g.g} />
+                ))}
+              </datalist>
             </label>
           </div>
         )}
+        {isBuy && !done && <div className="sheet-rows">{repeatRow}</div>}
 
         {!isBuy && !done && (
           <>
@@ -232,27 +267,7 @@ export function ItemSheet({ item, onClose }: { item: Row; onClose: () => void })
                   ))}
                 </select>
               </FieldRow>
-              <FieldRow icon="repeat" label="Repeat" note={repeat ? describeRule(repeat, anchor) + (date ? '' : ', starting today') : undefined}>
-                <select value={choice} onChange={(e) => setChoice(e.target.value as RepeatChoice)} aria-label="Repeat">
-                  <option value="never">Never</option>
-                  <option value="daily">Every day</option>
-                  <option value="weekly">Every week</option>
-                  <option value="monthly">Every month</option>
-                  <option value="days">Every few days</option>
-                </select>
-                {choice === 'days' && repeat?.freq === 'daily' && (
-                  <input
-                    className="sheet-n"
-                    type="number"
-                    inputMode="numeric"
-                    min={2}
-                    max={365}
-                    aria-label="Number of days"
-                    value={repeat.every}
-                    onChange={(e) => setRepeat({ freq: 'daily', every: Math.min(365, Math.max(1, Number(e.target.value) || 1)) })}
-                  />
-                )}
-              </FieldRow>
+              {repeatRow}
             </div>
           </>
         )}
