@@ -8,7 +8,10 @@
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+// The legacy service role key, or the newer secret key, whichever this project injects.
+const serverKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_SECRET_KEY');
+if (!serverKey) console.error('No service role or secret key in the function environment');
+const db = createClient(Deno.env.get('SUPABASE_URL')!, serverKey!, {
   auth: { persistSession: false },
 });
 
