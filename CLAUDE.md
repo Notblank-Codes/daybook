@@ -100,7 +100,7 @@ Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at bui
   - All 11 P0 items are fixed, plus audit items A, B, D, F, G, H, I, J and K. C (edit journal entries) is in P1.6.
   - Verified with a Playwright script: 23 checks, phone and Mac, both themes.
   - Waiting for Delodun's OK to merge to `main`.
-- **Before the P0 production deploy:** run `supabase/migrations/20261201100000_buy_fields.sql` in the Supabase SQL editor. Otherwise uploads that touch `unit` or `price_basis` fail with 42703 and retry forever.
+- `supabase/migrations/20261201100000_buy_fields.sql` is **already applied** to the live Supabase project (2026-12-01), so `v2-p0` can merge safely. Rule for later: apply server column additions **before** deploying a client that writes them. Otherwise uploads fail with 42703 and retry forever.
 - Preview deployments have no sync variables (they are set for Production only). Previews run local-only, on their own origin, so they never touch real data.
 - Undo: `data/undo.ts` `withUndo(table, id, msg, change)` snapshots the row and writes back only the changed columns. A single toast shows for 5 s (`ui/UndoToast.tsx`).
 - Migrations: `data/migrations.ts`.
