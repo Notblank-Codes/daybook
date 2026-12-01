@@ -384,6 +384,14 @@ h2 {
 .week-bars li { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .week-bars .bar { width: 100%; min-height: 3px; border-radius: var(--ds-radius-sm) var(--ds-radius-sm) 0 0; background: var(--ds-accent); }
 .week-bars .bar-n { font-size: var(--ds-text-xs); color: var(--ds-text-secondary); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.remind-banner { display: flex; align-items: center; gap: var(--ds-space-2); margin: 0 var(--ds-space-4) var(--ds-space-2); padding: var(--ds-space-1) var(--ds-space-1) var(--ds-space-1) var(--ds-space-3); border-radius: var(--ds-radius-card); background: var(--ds-warning-soft); color: var(--ds-text-primary); border: var(--ds-hairline) solid color-mix(in srgb, var(--ds-warning) 40%, transparent); animation: fadein var(--ds-dur); }
+.remind-banner > svg { color: var(--ds-warning); flex: none; }
+.remind-text { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; min-height: var(--ds-tap); justify-content: center; }
+.remind-title { font-weight: var(--ds-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.remind-when { font-size: var(--ds-text-sm); color: var(--ds-text-secondary); }
+.remind-btn { display: grid; place-items: center; width: var(--ds-tap); height: var(--ds-tap); border-radius: var(--ds-radius-row); flex: none; color: var(--ds-text-secondary); }
+.remind-btn:hover { background: var(--ds-surface-1); color: var(--ds-text-primary); }
+@media (min-width: 900px) { .remind-banner { margin: 0 0 var(--ds-space-2); } }
 .keys-title { font-family: var(--ds-font-serif); font-size: var(--ds-text-lg); line-height: var(--ds-lh-lg); margin: 0 0 var(--ds-space-3); text-transform: none; letter-spacing: 0; color: var(--ds-text-primary); }
 .keys { margin: 0; }
 .keys > div { display: flex; justify-content: space-between; align-items: center; gap: var(--ds-space-3); min-height: 44px; border-bottom: var(--ds-hairline) solid var(--ds-border); }

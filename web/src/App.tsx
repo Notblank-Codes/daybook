@@ -18,6 +18,7 @@ import type { Row } from './ui/ItemRow';
 import type { SearchHit } from './core/search';
 import { requestOpen } from './ui/nav';
 import { db } from './data/db';
+import { ReminderBanner } from './ui/Reminders';
 
 type Tab = 'today' | 'buy' | 'plans' | 'journal' | 'settings';
 const TABS: { id: Exclude<Tab, 'settings'>; label: string; icon: IconName; kind: ItemKind }[] = [
@@ -108,6 +109,7 @@ export default function App() {
           <SyncDot onClick={() => go('settings')} />
           <IconButton icon="more" label="Settings" className="top-menu" onClick={() => go('settings')} />
         </div>
+        <ReminderBanner onOpen={setFound} />
         <main>
           {tab === 'today' && <Today goBuy={() => go('buy')} />}
           {tab === 'buy' && <Buy />}
