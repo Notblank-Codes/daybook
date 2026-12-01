@@ -46,18 +46,22 @@ export function moodStrip(entries: { entry_date?: string | null; mood?: number |
   });
 }
 
-/** The same calendar day in earlier years (29 Feb falls back to 28 Feb in other years). */
-export function onThisDayDates(today: string, years = 5): string[] {
+function sameDay(today: string, monthsBack: number): string {
   const d = fromLocalDate(today);
-  return Array.from({ length: years }, (_, i) => {
-    const y = d.getFullYear() - i - 1;
-    const last = new Date(y, d.getMonth() + 1, 0).getDate();
-    return toLocalDate(new Date(y, d.getMonth(), Math.min(d.getDate(), last)));
-  });
+  const first = new Date(d.getFullYear(), d.getMonth() - monthsBack, 1);
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  return toLocalDate(new Date(first.getFullYear(), first.getMonth(), Math.min(d.getDate(), last)));
 }
 
-/** "1 year ago", "3 years ago". */
-export function yearsAgo(date: string, today: string): string {
+/** "On this day": a week ago, a month ago, and the same day in earlier years (29 Feb -> 28 Feb). */
+export function onThisDayDates(today: string, years = 5): string[] {
+  return [addDays(today, -7), sameDay(today, 1), ...Array.from({ length: years }, (_, i) => sameDay(today, 12 * (i + 1)))];
+}
+
+/** "A week ago", "A month ago", "1 year ago", "3 years ago". */
+export function agoLabel(date: string, today: string): string {
+  if (date === addDays(today, -7)) return 'A week ago';
+  if (date === sameDay(today, 1)) return 'A month ago';
   const n = fromLocalDate(today).getFullYear() - fromLocalDate(date).getFullYear();
   return n === 1 ? '1 year ago' : `${n} years ago`;
 }

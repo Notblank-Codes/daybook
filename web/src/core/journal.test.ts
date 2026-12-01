@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupByWeek, moodStrip, onThisDayDates, weekLabel, weekStart, yearsAgo } from './journal';
+import { groupByWeek, moodStrip, onThisDayDates, weekLabel, weekStart, agoLabel } from './journal';
 
 describe('journal history', () => {
   it('finds the Monday', () => {
@@ -41,9 +41,12 @@ describe('journal history', () => {
     ]);
   });
   it('On this day: earlier years, leap day safe', () => {
-    expect(onThisDayDates('2026-12-01', 2)).toEqual(['2025-12-01', '2024-12-01']);
-    expect(onThisDayDates('2028-02-29', 1)).toEqual(['2027-02-28']);
-    expect(yearsAgo('2024-12-01', '2026-12-01')).toBe('2 years ago');
-    expect(yearsAgo('2025-12-01', '2026-12-01')).toBe('1 year ago');
+    expect(onThisDayDates('2026-12-01', 2)).toEqual(['2026-11-24', '2026-11-01', '2025-12-01', '2024-12-01']);
+    expect(onThisDayDates('2028-02-29', 1)).toEqual(['2028-02-22', '2028-01-29', '2027-02-28']);
+    expect(onThisDayDates('2027-03-31', 0)).toEqual(['2027-03-24', '2027-02-28']);
+    expect(agoLabel('2026-11-24', '2026-12-01')).toBe('A week ago');
+    expect(agoLabel('2026-11-01', '2026-12-01')).toBe('A month ago');
+    expect(agoLabel('2024-12-01', '2026-12-01')).toBe('2 years ago');
+    expect(agoLabel('2025-12-01', '2026-12-01')).toBe('1 year ago');
   });
 });

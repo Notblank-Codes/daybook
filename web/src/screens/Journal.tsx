@@ -4,7 +4,7 @@ import { useQuery } from '@powersync/react';
 import { journalQueries } from '../data/queries';
 import type { JournalRow } from '../data/schema';
 import { addDays, daysBetween, longDate, toLocalDate, today, fromLocalDate } from '../core/dates';
-import { groupByWeek, moodStrip, onThisDayDates, weekLabel, yearsAgo } from '../core/journal';
+import { groupByWeek, moodStrip, onThisDayDates, weekLabel, agoLabel } from '../core/journal';
 import { MoodPicker, MOOD_NAMES } from '../ds/components';
 import { withUndo } from '../data/undo';
 import { addJournal, softDelete, updateJournal } from '../data/actions';
@@ -129,7 +129,7 @@ export function Journal() {
           </h2>
           {memories.map((m) => (
             <button key={m.id} className="memory" onClick={() => setEditing(m)}>
-              <span className="memory-when">{yearsAgo(m.entry_date!, t)}</span>
+              <span className="memory-when">{agoLabel(m.entry_date!, t)}</span>
               <span className="memory-text">
                 {m.mood ? MOODS[m.mood - 1] + ' ' : ''}
                 {m.text}
