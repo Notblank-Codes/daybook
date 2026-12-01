@@ -35,6 +35,7 @@ const items = new Table(
     unit: column.text, // v2
     price_basis: column.text, // v2: 'unit' | 'total' (NULL = total, as M1 showed it)
     recurrence_rule: column.text,
+    position: column.real, // v4: manual order of plan steps (1..n); NULL = not reordered
     ...timestamps,
   },
   {

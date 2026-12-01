@@ -12,18 +12,20 @@ export function startOfTodayIso(now = new Date()): string {
 export const todayQueries = (today: string) => {
   const waitingCutoff = addDays(today, -2); // overdue more than 2 days -> Waiting room
   const notFocused = `(focused_on IS NULL OR focused_on != '${today}')`;
+  // Plan steps join Today once they have a date (e.g. "Send to Today") or are focused.
+  const DATED = `SELECT items.*, (SELECT title FROM plans WHERE plans.id = items.plan_id) AS plan_title FROM items WHERE ${LIVE} AND type IN ('do', 'plan_step')`;
   return {
     focus: {
-      sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'do' AND status = 'open' AND focused_on = ? ORDER BY created_at`,
+      sql: `${DATED} AND status = 'open' AND focused_on = ? ORDER BY created_at`,
       params: [today],
     },
     due: {
-      sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'do' AND status = 'open' AND ${notFocused}
+      sql: `${DATED} AND status = 'open' AND ${notFocused}
             AND due_on <= ? AND due_on >= ? ORDER BY due_on, remind_at, created_at`,
       params: [today, waitingCutoff],
     },
     waiting: {
-      sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'do' AND status = 'open' AND ${notFocused}
+      sql: `${DATED} AND status = 'open' AND ${notFocused}
             AND due_on < ? ORDER BY due_on`,
       params: [waitingCutoff],
     },
@@ -33,7 +35,7 @@ export const todayQueries = (today: string) => {
       params: [],
     },
     upcoming: {
-      sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'do' AND status = 'open' AND ${notFocused}
+      sql: `${DATED} AND status = 'open' AND ${notFocused}
             AND due_on > ? ORDER BY due_on, remind_at LIMIT 50`,
       params: [today],
     },
@@ -103,8 +105,14 @@ export const planQueries = () => ({
     sql: `SELECT * FROM plans WHERE ${LIVE} AND archived_at IS NULL ORDER BY COALESCE(target_date, '9999'), created_at`,
     params: [],
   },
+  archived: {
+    sql: `SELECT * FROM plans WHERE ${LIVE} AND archived_at IS NOT NULL ORDER BY archived_at DESC`,
+    params: [],
+  },
+  // Manual order first (position 1..n), then steps never reordered, oldest first.
   steps: {
-    sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'plan_step' ORDER BY created_at`,
+    sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'plan_step' AND status != 'let_go'
+          ORDER BY position IS NULL, position, created_at`,
     params: [],
   },
 });

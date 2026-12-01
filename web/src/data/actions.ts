@@ -3,6 +3,7 @@ import { db } from './db';
 import type { Parsed, ItemKind } from '../core/parse';
 import { atTime, timeOf, today } from '../core/dates';
 import { nextDue, parseRule } from '../core/recur';
+import { positionWrites } from '../core/order';
 import type { ItemRow as ItemRowFull } from './schema';
 
 const now = () => new Date().toISOString();
@@ -227,3 +228,19 @@ export async function completeItem(id: string): Promise<{ id: string; dueOn: str
 }
 
 export const activePlansSql = `SELECT id, title FROM plans WHERE deleted_at IS NULL AND archived_at IS NULL ORDER BY created_at`;
+
+/** Save a new manual order for a plan's steps (only changed positions are written). */
+export async function reorderSteps(ordered: { id: string; position?: number | null }[]) {
+  const writes = positionWrites(ordered);
+  if (!writes.length) return;
+  const ts = now();
+  await db.writeTransaction(async (tx) => {
+    for (const w of writes) await tx.execute(`UPDATE items SET position = ?, updated_at = ? WHERE id = ?`, [w.position, ts, w.id]);
+  });
+}
+
+export async function updatePlan(id: string, f: { title?: string; notes?: string | null; target_date?: string | null; archived_at?: string | null }) {
+  const cols = (['title', 'notes', 'target_date', 'archived_at'] as const).filter((k) => k in f);
+  if (!cols.length) return;
+  await db.execute(`UPDATE plans SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, [...cols.map((c) => f[c] ?? null), now(), id]);
+}

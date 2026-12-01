@@ -6,7 +6,8 @@
 //     old rows simply read NULL for the new columns; no rewrite is needed.
 // v3: items.remind_before (item editor reminder). Additive; NULL means "at the time", which is
 //     exactly what older timed items meant.
-export const SCHEMA_VERSION = 3;
+// v4: items.position (plan step order). Additive.
+export const SCHEMA_VERSION = 4;
 const KEY = 'daybook.schemaVersion';
 
 export interface MigrationDeps {
@@ -82,6 +83,6 @@ export async function runMigrations() {
     getVersion: () => (stored || (hasData ? 1 : SCHEMA_VERSION)),
     setVersion: (v) => localStorage.setItem(KEY, String(v)),
     backup: async (label) => saveBackup(label, await exportJson()),
-    steps: { 2: async () => {}, 3: async () => {} },
+    steps: { 2: async () => {}, 3: async () => {}, 4: async () => {} },
   });
 }

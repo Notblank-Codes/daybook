@@ -53,13 +53,17 @@ export function Search({ onPick, onClose }: { onPick: (h: SearchHit) => void; on
     const t = setTimeout(() => setQ(text), 100);
     return () => clearTimeout(t);
   }, [text]);
-  useEffect(() => input.current?.focus(), []);
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
 
   const query = searchQuery(q, filter);
   const rows = useQuery<SearchHit>(query?.sql ?? 'SELECT NULL LIMIT 0', query?.params ?? []).data;
   const grouped = GROUPS.map((g) => ({ ...g, hits: rows.filter((r) => g.kinds.includes(r.kind)) })).filter((g) => g.hits.length);
   const flat = grouped.flatMap((g) => g.hits);
-  useEffect(() => setActive(0), [q, filter]);
+  useEffect(() => {
+    setActive(0);
+  }, [q, filter]);
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [active]);
