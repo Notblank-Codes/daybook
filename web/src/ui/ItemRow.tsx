@@ -1,0 +1,67 @@
+import { useState } from 'react';
+import type { ItemRow as Item } from '../data/schema';
+import { setDone, setFocus } from '../data/actions';
+import { friendlyDate, friendlyTime } from '../core/dates';
+import { formatNaira } from '../core/parse';
+import { haptic } from './feedback';
+
+export type Row = Item & { id: string };
+
+export function ItemRow({
+  item,
+  onOpen,
+  showFocus = true,
+  showDate = true,
+}: {
+  item: Row;
+  onOpen?: (item: Row) => void;
+  showFocus?: boolean;
+  showDate?: boolean;
+}) {
+  const [popping, setPopping] = useState(false);
+  const done = item.status === 'done';
+  const focused = !!item.focused_on;
+
+  async function toggle() {
+    if (!done) {
+      setPopping(true);
+      haptic('done');
+      // Let the check animation play before the row moves to "Done today".
+      setTimeout(() => setDone(item.id, true), 380);
+    } else {
+      await setDone(item.id, false);
+    }
+  }
+
+  const meta: string[] = [];
+  if (showDate && item.due_on) meta.push(friendlyDate(item.due_on) + (item.remind_at ? ' ' + friendlyTime(item.remind_at) : ''));
+  if (item.quantity) meta.push(/^\d+$/.test(item.quantity) ? '×' + item.quantity : item.quantity);
+  if (item.price_minor != null) meta.push(formatNaira(item.price_minor));
+
+  return (
+    <li className={'item' + (done ? ' item-done' : '') + (popping ? ' item-pop' : '')}>
+      <button className="check" onClick={toggle} aria-label={done ? 'Mark not done' : 'Mark done'}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M7 12.5l3.2 3.2L17 9" />
+        </svg>
+      </button>
+      <button className="item-body" onClick={() => onOpen?.(item)}>
+        <span className="item-title">{item.title}</span>
+        {meta.length > 0 && <span className="item-meta">{meta.join(' · ')}</span>}
+      </button>
+      {showFocus && !done && (
+        <button
+          className={'star' + (focused ? ' star-on' : '')}
+          onClick={() => {
+            haptic();
+            setFocus(item.id, !focused);
+          }}
+          aria-label={focused ? 'Remove from focus' : 'Add to focus'}
+        >
+          {focused ? '★' : '☆'}
+        </button>
+      )}
+    </li>
+  );
+}

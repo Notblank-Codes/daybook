@@ -1,0 +1,98 @@
+// Read queries. Each screen uses these with useQuery(), which re-runs on any local change.
+import { addDays } from '../core/dates';
+
+const LIVE = `deleted_at IS NULL`;
+
+export function startOfTodayIso(now = new Date()): string {
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  return d.toISOString();
+}
+
+export const todayQueries = (today: string) => {
+  const waitingCutoff = addDays(today, -2); // overdue more than 2 days -> Waiting room
+  const notFocused = `(focused_on IS NULL OR focused_on != '${today}')`;
+  return {
+    focus: {
+      sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'do' AND status = 'open' AND focused_on = ? ORDER BY created_at`,
+      params: [today],
+    },
+    due: {
+      sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'do' AND status = 'open' AND ${notFocused}
+            AND due_on <= ? AND due_on >= ? ORDER BY due_on, remind_at, created_at`,
+      params: [today, waitingCutoff],
+    },
+    waiting: {
+      sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'do' AND status = 'open' AND ${notFocused}
+            AND due_on < ? ORDER BY due_on`,
+      params: [waitingCutoff],
+    },
+    anytime: {
+      sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'do' AND status = 'open' AND ${notFocused}
+            AND due_on IS NULL ORDER BY created_at DESC`,
+      params: [],
+    },
+    upcoming: {
+      sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'do' AND status = 'open' AND ${notFocused}
+            AND due_on > ? ORDER BY due_on, remind_at LIMIT 50`,
+      params: [today],
+    },
+    someday: {
+      sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'do' AND status = 'someday' ORDER BY updated_at DESC`,
+      params: [],
+    },
+    doneToday: {
+      sql: `SELECT * FROM items WHERE ${LIVE} AND type IN ('do', 'plan_step') AND status = 'done'
+            AND completed_at >= ? ORDER BY completed_at DESC`,
+      params: [startOfTodayIso()],
+    },
+    buyCount: {
+      sql: `SELECT count(*) AS n FROM items WHERE ${LIVE} AND type = 'buy' AND status = 'open'`,
+      params: [],
+    },
+  };
+};
+
+export const buyQueries = () => ({
+  open: {
+    sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'buy' AND status = 'open' ORDER BY created_at`,
+    params: [],
+  },
+  inCart: {
+    sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'buy' AND status = 'done' AND completed_at >= ?
+          ORDER BY completed_at DESC`,
+    params: [startOfTodayIso()],
+  },
+  // Things bought often that aren't on the list right now.
+  frequent: {
+    sql: `SELECT title, count(*) AS n FROM items i WHERE ${LIVE} AND type = 'buy' AND status = 'done'
+          AND NOT EXISTS (SELECT 1 FROM items o WHERE o.type = 'buy' AND o.status = 'open' AND o.deleted_at IS NULL
+                          AND lower(o.title) = lower(i.title))
+          GROUP BY lower(title) HAVING n >= 2 ORDER BY n DESC, max(completed_at) DESC LIMIT 8`,
+    params: [],
+  },
+});
+
+export const journalQueries = (sinceDate: string) => ({
+  entries: {
+    sql: `SELECT * FROM journal_entries WHERE ${LIVE} AND entry_date >= ? ORDER BY entry_date DESC, created_at`,
+    params: [sinceDate],
+  },
+  // Completed items by day, so every journal day shows its wins even with no writing.
+  done: {
+    sql: `SELECT id, title, completed_at FROM items WHERE ${LIVE} AND status = 'done' AND type IN ('do', 'plan_step')
+          AND completed_at >= ? ORDER BY completed_at`,
+    params: [sinceDate],
+  },
+});
+
+export const planQueries = () => ({
+  plans: {
+    sql: `SELECT * FROM plans WHERE ${LIVE} AND archived_at IS NULL ORDER BY COALESCE(target_date, '9999'), created_at`,
+    params: [],
+  },
+  steps: {
+    sql: `SELECT * FROM items WHERE ${LIVE} AND type = 'plan_step' ORDER BY created_at`,
+    params: [],
+  },
+});
