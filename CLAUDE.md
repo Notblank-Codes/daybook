@@ -8,6 +8,47 @@
 - PowerSync Cloud free instance (EU), Supabase Auth as client auth, Sync Streams from `powersync/sync-rules.yaml`.
 Next: Mac app via Tauri, reminders.
 
+## v2 audit (2026-12-01, Step 0 of the v2 brief)
+Method: production build of `main` (88d0649) driven with Playwright at 390x844 (dark) and 1280x800 (light), every flow: capture of each type, focus, complete, uncomplete, edit, delete, plans, journal, settings. Screenshots in the v2 thread.
+
+Delodun's P0 findings, checked:
+1. Journal header collapse: **confirmed.** On Journal the capture bar is not rendered, so only the menu button remains (x=16 on phone). Header height stays 71 px but the structure changes.
+2. Layout shift after capture: **confirmed.** The "Saved as" chip row pushes `main` down 37 px, then pulls it back up after 6 s.
+3. Empty state: **confirmed by code.** `nothingYet` ignores Coming up and Someday, so a Today with only future items shows "Type anything above". The syntax hint never goes away.
+4. Done items can't be opened: **confirmed.** Done today rows have no `onOpen`. In-cart Buy rows and plan steps have none either.
+5. No undo on Delete, Let it go, Complete: **confirmed.** Only the capture chip has Undo.
+6. Coming up re-collapses: **confirmed.** Plain `useState`, reset on every tab switch.
+7. Low contrast: **confirmed.**
+   - The empty star is 1.2:1 (dark) and 1.3:1 (light).
+   - Secondary text in light is 4.05:1. This fails AA.
+   - Mood emojis render at 45% opacity and greyscale.
+8. Cryptic sync status: **confirmed.** The bare 8 px dot has 4 states, none with text. There is no pending count and no error state.
+9. Thin Buy editor: **confirmed.** It edits name and price only. The Buy total adds `price_minor` without quantity, so per-unit and total prices are mixed.
+10. Tap targets under 44 px:
+    - **confirmed:** the chips (29 px tall), the "N on your Buy list" link (19 px), the Coming up toggle (37 px), the Waiting room buttons, "Make next" and "Delete plan" (16 px tall).
+    - **Not an issue:** the star and checkbox are 48-52 px.
+11. Delete plan: **confirmed.** It is a 69x16 px red link 10 px under the step input. It works with no undo.
+
+Also found:
+- A. The "✓ Saved as" label is squeezed to zero width on phone, and "Undo" is clipped at the right edge, so only bare chips show.
+- B. Plan steps can't be opened, so they can't be renamed, dated or deleted. The plan title and date can't be edited.
+- C. Journal entries can't be edited or deleted. Tapping the mood cycles it, which is undiscoverable and easy to hit by accident.
+- D. Sheets can't be closed with Escape and don't trap focus. There are no visible focus rings on Mac.
+- E. The Mac layout is a 640 px phone column with empty space on both sides, and the tab bar stretches the full width.
+- F. Section order is Done today, then Coming up. The brief wants Coming up first.
+- G. The Buy sheet "Price ₦" label wraps on phone.
+- H. There is no theme override. Dark mode only follows the system.
+- I. `orientation: portrait` in the manifest locks rotation, which is wrong for iPad and Mac windows.
+- J. The capture preview line appears under the input while typing. It is the same height as the chip row, so it shifts the layout as well.
+- K. Someday items can't be focused from their row, and Waiting room rows can't be opened.
+
+## Design system (v2, `web/src/ds/`)
+- Tokens live in `ds/tokens.css` (`--ds-*`). Night and Paper themes follow the system by default, with `data-theme` on `<html>` to override.
+- `ds/contrast.test.ts` checks every text/background and icon/background pair for WCAG AA in both themes.
+- Fonts (self-hosted, OFL, via `@fontsource-variable`): Newsreader (serif: titles, greetings, plans, journal) and Inter (sans: UI, with tabular numerals for money).
+- Icons: Lucide (ISC). The needed icons are vendored as SVG paths in `ds/icons.tsx`, at 1.75 stroke on a 24 grid. No icon package.
+- The hidden `/styleguide` route renders every token and component. It is lazy-loaded, so the main app bundle doesn't grow.
+
 ## Hard constraints
 - **$0 running cost.** Delodun will not pay for anything (no Apple Developer fee, no paid plans). Every service must stay on a free tier.
 - Devices: iPhone 13, Samsung S22, MacBook (Apple Silicon M5). Prices in Naira (₦).
@@ -44,6 +85,18 @@ Live app: https://daybook-7m2.pages.dev (Cloudflare Pages project `daybook`, aut
 
 ## Environment variables
 Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at build time): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_POWERSYNC_URL`. Without all three the app runs local-only. Changing them needs a redeploy. The Supabase service role key never goes in the app or repo.
+
+## Free-tier limits (Delodun pays nothing; check these each session)
+| Service | Limit that matters | Where Daybook is (2026-12-01) |
+|---|---|---|
+| Cloudflare Pages | 500 builds/month; static requests and bandwidth unmetered | about 8 builds so far |
+| Supabase Free | 500 MB database; project **pauses after 7 days with no activity** (restore from the dashboard, data is kept) | a few KB; daily use keeps it awake. Fallback: the app works fully offline while paused |
+| PowerSync Cloud Free | read the current quota on the instance's Usage page before relying on a number | one user, tiny |
+| Fonts and icons | Inter and Newsreader (OFL 1.1), Lucide (ISC), all self-hosted | $0 |
+
+## v2 status
+- Step 0 (audit, design system, `/styleguide`) is on branch `v2-design-system`, preview https://v2-design-system.daybook-7m2.pages.dev/styleguide. Waiting for Delodun's approval before P0 fixes and the restyle.
+- New dependencies on that branch, pending his OK: `@fontsource-variable/inter`, `@fontsource-variable/newsreader`. Lucide icons are copied in, not installed.
 
 ## Known issues / next up
 - iPhone: no vibration (Safari has no vibration API); animation carries the feedback.

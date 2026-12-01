@@ -1,0 +1,145 @@
+/*
+ * Daybook design tokens (v2). The single source for colour, type, space, radius, elevation and motion.
+ * Components use only these variables. Night is a warm charcoal, Paper a warm off-white.
+ * Theme follows the system unless <html data-theme="night|paper"> overrides it.
+ * ds/contrast.test.ts checks every pair below against WCAG AA in both themes.
+ */
+:root,
+:root[data-theme='paper'] {
+  /* Paper (light) */
+  --ds-bg: #f6f2ea;
+  --ds-surface-1: #fffcf6;
+  --ds-surface-2: #ffffff;
+  --ds-border: #e2dacb;
+  --ds-control-border: #8c8475; /* outlines of checkboxes and inputs: 3:1 on surfaces */
+  --ds-text-primary: #26221c;
+  --ds-text-secondary: #5a5347;
+  --ds-text-tertiary: #6b6457;
+  --ds-accent: #2c7464;
+  --ds-accent-soft: #dcece6;
+  --ds-on-accent: #ffffff;
+  --ds-success: #2c7464;
+  --ds-danger: #a8402c;
+  --ds-danger-soft: #f6e1dc;
+  --ds-warning: #8a5a00;
+  --ds-warning-soft: #f5e7cd;
+  --ds-do: #2c7464;
+  --ds-buy: #9a5b12;
+  --ds-plan: #4a50b0;
+  --ds-journal: #a8435f;
+  --ds-star: #b0700f;
+  --ds-scrim: rgb(38 34 28 / 32%);
+  --ds-shadow-sheet: 0 -8px 32px rgb(60 45 20 / 12%), 0 -1px 0 rgb(60 45 20 / 6%);
+  --ds-shadow-toast: 0 8px 24px rgb(60 45 20 / 16%), 0 1px 2px rgb(60 45 20 / 10%);
+  --ds-focus-ring: 0 0 0 3px color-mix(in srgb, var(--ds-accent) 45%, transparent);
+  color-scheme: light;
+}
+
+:root[data-theme='night'] {
+  --ds-bg: #181614;
+  --ds-surface-1: #211f1b;
+  --ds-surface-2: #2b2823;
+  --ds-border: #39352f;
+  --ds-control-border: #8a8376;
+  --ds-text-primary: #f0ebe1;
+  --ds-text-secondary: #bdb5a7;
+  --ds-text-tertiary: #a39b8d;
+  --ds-accent: #72c4ae;
+  --ds-accent-soft: #233a34;
+  --ds-on-accent: #10201b;
+  --ds-success: #72c4ae;
+  --ds-danger: #f0907c;
+  --ds-danger-soft: #3d2520;
+  --ds-warning: #e8b45a;
+  --ds-warning-soft: #3a2e1b;
+  --ds-do: #72c4ae;
+  --ds-buy: #e8ab5c;
+  --ds-plan: #a3a8f5;
+  --ds-journal: #ee93ad;
+  --ds-star: #e8b45a;
+  --ds-scrim: rgb(0 0 0 / 50%);
+  --ds-shadow-sheet: 0 -8px 32px rgb(0 0 0 / 45%);
+  --ds-shadow-toast: 0 8px 24px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 6%);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='paper']) {
+    --ds-bg: #181614;
+    --ds-surface-1: #211f1b;
+    --ds-surface-2: #2b2823;
+    --ds-border: #39352f;
+    --ds-control-border: #8a8376;
+    --ds-text-primary: #f0ebe1;
+    --ds-text-secondary: #bdb5a7;
+    --ds-text-tertiary: #a39b8d;
+    --ds-accent: #72c4ae;
+    --ds-accent-soft: #233a34;
+    --ds-on-accent: #10201b;
+    --ds-success: #72c4ae;
+    --ds-danger: #f0907c;
+    --ds-danger-soft: #3d2520;
+    --ds-warning: #e8b45a;
+    --ds-warning-soft: #3a2e1b;
+    --ds-do: #72c4ae;
+    --ds-buy: #e8ab5c;
+    --ds-plan: #a3a8f5;
+    --ds-journal: #ee93ad;
+    --ds-star: #e8b45a;
+    --ds-scrim: rgb(0 0 0 / 50%);
+    --ds-shadow-sheet: 0 -8px 32px rgb(0 0 0 / 45%);
+    --ds-shadow-toast: 0 8px 24px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 6%);
+    color-scheme: dark;
+  }
+}
+
+:root {
+  /* Type: serif for the personal parts, sans for UI. Scale 12/14/16/20/28/36. */
+  --ds-font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --ds-font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --ds-text-xs: 12px;   --ds-lh-xs: 16px;
+  --ds-text-sm: 14px;   --ds-lh-sm: 20px;
+  --ds-text-md: 16px;   --ds-lh-md: 24px;
+  --ds-text-lg: 20px;   --ds-lh-lg: 28px;
+  --ds-text-xl: 28px;   --ds-lh-xl: 34px;
+  --ds-text-2xl: 36px;  --ds-lh-2xl: 42px;
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-semibold: 600;
+  --ds-tracking-caps: 0.06em;
+
+  /* Space: 4 pt base. */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 24px;
+  --ds-space-6: 32px;
+  --ds-space-7: 48px;
+  --ds-tap: 44px; /* minimum tap target */
+  --ds-row-h: 56px;
+  --ds-row-h-big: 64px; /* Buy store mode */
+  --ds-capture-h: 52px;
+  --ds-tab-h: 56px;
+  --ds-dot: 8px;
+  --ds-emoji: 24px;
+  --ds-hairline: 1px;
+  --ds-edge: 3px; /* type colour edge on cards */
+
+  /* Radius */
+  --ds-radius-sm: 6px;
+  --ds-radius-row: 10px;
+  --ds-radius-card: 16px;
+  --ds-radius-pill: 999px;
+
+  /* Motion */
+  --ds-dur-fast: 120ms;
+  --ds-dur: 220ms;
+  --ds-dur-slow: 360ms;
+  --ds-ease: cubic-bezier(0.2, 0, 0, 1);
+  --ds-ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+
+  /* Layout */
+  --ds-content-max: 720px;
+  --ds-sidebar: 232px;
+  --ds-aside: 280px;
+}

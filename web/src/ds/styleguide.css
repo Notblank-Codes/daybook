@@ -1,0 +1,50 @@
+/* Layout of the /styleguide page only. */
+.sg { min-height: 100dvh; }
+.sg-side { display: none; }
+.sg-main { max-width: var(--ds-content-max); margin: 0 auto; padding: calc(var(--ds-space-5) + env(safe-area-inset-top)) var(--ds-space-4) var(--ds-space-7); }
+.sg-head { display: flex; flex-wrap: wrap; gap: var(--ds-space-4); align-items: flex-end; justify-content: space-between; margin-bottom: var(--ds-space-5); }
+.sg-head h1 { margin: var(--ds-space-1) 0; }
+.sg section { padding-top: var(--ds-space-6); }
+.sg-h { font-family: var(--ds-font-serif); font-size: var(--ds-text-xl); line-height: var(--ds-lh-xl); font-weight: var(--ds-weight-medium); margin: 0 0 var(--ds-space-2); padding-top: var(--ds-space-5); border-top: var(--ds-hairline) solid var(--ds-border); }
+.sg-sub { font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); color: var(--ds-text-secondary); margin: var(--ds-space-5) 0 var(--ds-space-2); }
+.sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--ds-space-3); margin-top: var(--ds-space-3); }
+.sg-swatch { display: grid; gap: 2px; font-size: var(--ds-text-xs); }
+.sg-swatch code { font-size: var(--ds-text-xs); overflow-wrap: anywhere; }
+.sg-chip { height: 48px; border-radius: var(--ds-radius-row); border: var(--ds-hairline) solid var(--ds-border); margin-bottom: var(--ds-space-1); }
+.sg-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); align-items: center; margin-top: var(--ds-space-3); }
+.sg-inline { display: inline-flex; align-items: center; gap: var(--ds-space-2); margin-right: var(--ds-space-4); }
+.sg-type { display: grid; gap: var(--ds-space-4); margin-top: var(--ds-space-3); }
+.sg-type-row { display: grid; gap: var(--ds-space-1); }
+.sg-money { text-align: right; width: 140px; }
+.sg-space { display: grid; gap: var(--ds-space-2); margin-top: var(--ds-space-3); }
+.sg-space-row { display: grid; grid-template-columns: 72px 1fr 48px; align-items: center; gap: var(--ds-space-3); font-size: var(--ds-text-xs); }
+.sg-space-bar { height: var(--ds-space-3); background: var(--ds-accent); border-radius: var(--ds-radius-sm); }
+.sg-radius { width: 96px; height: 64px; display: grid; place-items: center; background: var(--ds-surface-1); border: var(--ds-hairline) solid var(--ds-border); font-size: var(--ds-text-xs); color: var(--ds-text-secondary); text-align: center; border-radius: var(--ds-radius-card); }
+.sg-elev-sheet { background: var(--ds-surface-2); box-shadow: var(--ds-shadow-sheet); border: 0; }
+.sg-elev-toast { background: var(--ds-surface-2); box-shadow: var(--ds-shadow-toast); border: 0; }
+.sg-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--ds-space-2); margin-top: var(--ds-space-3); }
+.sg-icon { display: grid; justify-items: center; gap: var(--ds-space-1); padding: var(--ds-space-3) var(--ds-space-1); border-radius: var(--ds-radius-row); background: var(--ds-surface-1); }
+.sg-capture { display: flex; align-items: center; gap: var(--ds-space-1); margin-top: var(--ds-space-2); }
+.sg-fields { display: grid; gap: var(--ds-space-3); max-width: 360px; }
+.sg-phone { max-width: 390px; border: var(--ds-hairline) solid var(--ds-border); border-radius: var(--ds-radius-card); padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-5); background: var(--ds-bg); margin-top: var(--ds-space-3); }
+.sg-today-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-3); margin-top: var(--ds-space-4); }
+.sg-two { display: grid; gap: var(--ds-space-5); margin-top: var(--ds-space-3); }
+.sg-stack { display: grid; gap: var(--ds-space-3); }
+.sg-italic { font-style: italic; }
+.sg-journal { display: flex; gap: var(--ds-space-3); align-items: baseline; }
+.sg-journal p { margin: var(--ds-space-2) 0; }
+.sg-sidebar-demo { display: grid; gap: 2px; max-width: var(--ds-sidebar); padding: var(--ds-space-2); border-radius: var(--ds-radius-card); background: var(--ds-bg); border: var(--ds-hairline) solid var(--ds-border); }
+.sg-tabbar { border-radius: var(--ds-radius-card); overflow: hidden; border: var(--ds-hairline) solid var(--ds-border); margin-top: var(--ds-space-3); }
+
+@media (min-width: 900px) {
+  .sg { display: grid; grid-template-columns: var(--ds-sidebar) 1fr; }
+  .sg-side { display: block; position: sticky; top: 0; height: 100dvh; overflow: auto; padding: var(--ds-space-5) var(--ds-space-4); border-right: var(--ds-hairline) solid var(--ds-border); }
+  .sg-side nav { display: grid; margin-top: var(--ds-space-4); }
+  .sg-side a { display: flex; align-items: center; min-height: 36px; padding: 0 var(--ds-space-3); border-radius: var(--ds-radius-row); color: var(--ds-text-secondary); text-decoration: none; font-size: var(--ds-text-sm); }
+  .sg-side a:hover { background: var(--ds-surface-1); color: var(--ds-text-primary); }
+  .sg-two { grid-template-columns: 1fr 1fr; }
+}
+
+/* The M1 stylesheet still styles bare h1/h2 globally; neutralise it here until the restyle replaces it. */
+.sg h2.sg-h { text-transform: none; letter-spacing: normal; color: var(--ds-text-primary); font-size: var(--ds-text-xl); }
+.sg h1 { margin: 0; }

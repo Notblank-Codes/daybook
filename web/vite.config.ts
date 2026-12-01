@@ -15,7 +15,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon-180.png', 'favicon.png'],
       workbox: {
-        globPatterns: ['**/*.{js,css,html,wasm,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,wasm,png,svg,webmanifest}', '**/*-latin-*.woff2', '**/*-latin-ext-*.woff2'],
         // Encrypted-SQLite builds (mc-*) are unused; skip them to keep the install small.
         globIgnores: ['**/mc-*'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
