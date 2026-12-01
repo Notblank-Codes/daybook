@@ -38,7 +38,7 @@ web/public/        icons
 - `npm test` (Vitest: capture parsing and dates)
 - `npm run build` then `npx vite preview` (production build with service worker)
 
-Cloudflare Pages settings: root directory `web`, build command `npm run build`, output directory `dist`.
+Live app: https://daybook-7m2.pages.dev (Cloudflare Pages project `daybook`, auto-deploys on every push to `main`). Settings: root directory `web`, build command `npm run build`, output directory `dist`. The Cloudflare GitHub app has access to this repo only.
 
 ## Environment variables
 None in M1. M2 will add (names only): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_POWERSYNC_URL`. The Supabase service role key never goes in the app or repo.
