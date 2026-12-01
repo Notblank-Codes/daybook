@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { useStatus } from '@powersync/react';
 import { SYNC_CONFIGURED } from '../data/config';
 import { supabase } from '../data/supabase';
+import { db } from '../data/db';
+import { SyncStatus, type SyncState } from '../ds/components';
 
-/** A small, quiet indicator. Never blocks anything. */
+/** Header sync indicator: Off, Synced, Syncing, Offline with N pending, Error. Tap opens Settings. */
 export function SyncDot({ onClick }: { onClick: () => void }) {
   const status = useStatus();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
+  const [pending, setPending] = useState(0);
 
   useEffect(() => {
     supabase?.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
@@ -23,18 +26,27 @@ export function SyncDot({ onClick }: { onClick: () => void }) {
     };
   }, []);
 
-  if (!SYNC_CONFIGURED || signedIn === null) return null;
+  // Count queued changes only while offline (cheap, local, no polling when online).
+  useEffect(() => {
+    if (online || !signedIn) return;
+    let alive = true;
+    const read = () => db.getUploadQueueStats().then((s) => alive && setPending(s.count)).catch(() => {});
+    read();
+    const t = setInterval(read, 4000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [online, signedIn]);
 
-  let state: 'off' | 'offline' | 'syncing' | 'synced' = 'synced';
-  let label = 'Synced';
-  if (!signedIn) [state, label] = ['off', 'Sync is off. Tap to sign in'];
-  else if (!online) [state, label] = ['offline', 'Offline. Changes are saved and will sync later'];
-  else if (status.dataFlowStatus?.uploading || status.dataFlowStatus?.downloading || !status.connected)
-    [state, label] = ['syncing', 'Syncing'];
+  const flow = status.dataFlowStatus;
+  const err = flow?.uploadError ?? flow?.downloadError;
+  let state: SyncState = { kind: 'synced' };
+  if (!SYNC_CONFIGURED || signedIn === false) state = { kind: 'off' };
+  else if (signedIn === null) state = { kind: 'syncing' };
+  else if (!online) state = { kind: 'offline', pending };
+  else if (err) state = { kind: 'error', detail: err.message.slice(0, 80) };
+  else if (flow?.uploading || flow?.downloading || !status.connected || !status.hasSynced) state = { kind: 'syncing' };
 
-  return (
-    <button className={`sync-dot sync-${state}`} onClick={onClick} aria-label={label} title={label}>
-      <span />
-    </button>
-  );
+  return <SyncStatus state={state} onClick={onClick} compact />;
 }

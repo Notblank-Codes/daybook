@@ -98,17 +98,27 @@ export function Capture({ defaultKind, autoFocus, initialText }: { defaultKind: 
           </button>
         )}
       </form>
-      {preview && <div className="capture-preview">{describe(preview)}</div>}
+      {/* Both pop-overs float over the content below, so nothing on the page ever moves. */}
+      {preview && (
+        <div className="capture-pop capture-preview" aria-live="polite">
+          {describe(preview)}
+        </div>
+      )}
       {!preview && last && (
-        <div className="chip-row" role="status">
-          <span className="chip-saved">✓ Saved as</span>
-          {(['do', 'buy', 'plan', 'journal'] as ItemKind[]).map((k) => (
-            <button key={k} className={'chip' + (k === last.parsed.kind ? ' chip-on' : '')} onClick={() => changeKind(k)}>
-              {KIND_LABEL[k]}
+        <div className="capture-pop chip-row" role="status">
+          <span className="chip-saved">✓ Saved as {KIND_LABEL[last.parsed.kind]}. Change it?</span>
+          <div className="chip-line">
+            {(['do', 'buy', 'plan', 'journal'] as ItemKind[]).map((k) => (
+              <button key={k} className={'chip kind-' + k + (k === last.parsed.kind ? ' chip-on' : '')} aria-pressed={k === last.parsed.kind} onClick={() => changeKind(k)}>
+                {KIND_LABEL[k]}
+              </button>
+            ))}
+            <button className="chip chip-ghost" onClick={undo}>
+              Undo
             </button>
-          ))}
-          <button className="chip chip-ghost" onClick={undo}>
-            Undo
+          </div>
+          <button className="chip-close" aria-label="Dismiss" onClick={() => setLast(null)}>
+            ×
           </button>
         </div>
       )}

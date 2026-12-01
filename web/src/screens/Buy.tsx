@@ -6,6 +6,7 @@ import { ItemSheet } from '../ui/ItemSheet';
 import { quickAddBuy } from '../data/actions';
 import { formatNaira } from '../core/parse';
 import { haptic } from '../ui/feedback';
+import { lineTotal } from '../core/buy';
 
 export function Buy() {
   const q = buyQueries();
@@ -14,7 +15,7 @@ export function Buy() {
   const frequent = useQuery<{ title: string; n: number }>(q.frequent.sql, q.frequent.params).data;
   const [editing, setEditing] = useState<Row | null>(null);
 
-  const sum = (rows: Row[]) => rows.reduce((s, r) => s + (r.price_minor ?? 0), 0);
+  const sum = (rows: Row[]) => rows.reduce((s, r) => s + lineTotal(r.price_minor, r.quantity, r.price_basis), 0);
   const listTotal = sum(open);
   const cartTotal = sum(inCart);
 
@@ -57,7 +58,7 @@ export function Buy() {
           <h2>In the cart today</h2>
           <ul className="list list-big">
             {inCart.map((i) => (
-              <ItemRow key={i.id} item={i} showFocus={false} />
+              <ItemRow key={i.id} item={i} onOpen={setEditing} showFocus={false} />
             ))}
           </ul>
         </section>

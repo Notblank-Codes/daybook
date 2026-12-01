@@ -7,6 +7,8 @@ import { Journal } from './screens/Journal';
 import { Settings } from './screens/Settings';
 import type { ItemKind } from './core/parse';
 import { SyncDot } from './ui/SyncDot';
+import { UndoToast } from './ui/UndoToast';
+import { IconButton } from './ds/components';
 
 type Tab = 'today' | 'buy' | 'plans' | 'journal';
 const TABS: { id: Tab; label: string; icon: string; kind: ItemKind }[] = [
@@ -42,6 +44,7 @@ export default function App() {
     return (
       <div className="app">
         <Settings close={() => setSettings(false)} />
+        <UndoToast />
       </div>
     );
   }
@@ -49,11 +52,10 @@ export default function App() {
   return (
     <div className="app">
       <div className="top">
-        {tab !== 'journal' && <Capture defaultKind={current.kind} autoFocus={launch.focus} initialText={launch.text} />}
+        {/* Same structure on every tab: capture, sync status, menu. */}
+        <Capture defaultKind={current.kind} autoFocus={launch.focus} initialText={launch.text} />
         <SyncDot onClick={() => setSettings(true)} />
-        <button className="gear" onClick={() => setSettings(true)} aria-label="Settings">
-          ⋯
-        </button>
+        <IconButton icon="more" label="Settings" onClick={() => setSettings(true)} />
       </div>
       <main>
         {tab === 'today' && <Today goBuy={() => setTab('buy')} />}
@@ -63,7 +65,7 @@ export default function App() {
       </main>
       <nav className="tabs">
         {TABS.map((t) => (
-          <button key={t.id} className={'tab' + (t.id === tab ? ' tab-on' : '')} onClick={() => setTab(t.id)}>
+          <button key={t.id} className={'tab' + (t.id === tab ? ' tab-on' : '')} aria-current={t.id === tab ? 'page' : undefined} onClick={() => setTab(t.id)}>
             <span className="tab-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <path d={t.icon} />
@@ -73,6 +75,7 @@ export default function App() {
           </button>
         ))}
       </nav>
+      <UndoToast />
     </div>
   );
 }

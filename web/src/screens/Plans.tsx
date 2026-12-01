@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@powersync/react';
 import { planQueries } from '../data/queries';
 import type { PlanRow } from '../data/schema';
 import { ItemRow, type Row } from '../ui/ItemRow';
-import { addPlanStep, setNextStep, softDelete } from '../data/actions';
+import { addPlanStep, setNextStep, softDelete, renamePlan } from '../data/actions';
+import { withUndo } from '../data/undo';
+import { ItemSheet } from '../ui/ItemSheet';
+import { IconButton } from '../ds/components';
 import { friendlyDate } from '../core/dates';
 
 type Plan = PlanRow & { id: string };
@@ -55,12 +58,14 @@ export function Plans() {
 
 function PlanBody({ plan, steps }: { plan: Plan; steps: Row[] }) {
   const [text, setText] = useState('');
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [menu, setMenu] = useState(false);
   return (
     <div className="plan-body">
       <ul className="list">
         {steps.map((s) => (
           <div key={s.id} className="step">
-            <ItemRow item={s} showFocus={false} />
+            <ItemRow item={s} showFocus={false} onOpen={setEditing} />
             {s.status !== 'done' && (
               <button
                 className={'next-pick' + (plan.next_step_item_id === s.id ? ' on' : '')}
@@ -79,11 +84,48 @@ function PlanBody({ plan, steps }: { plan: Plan; steps: Row[] }) {
           setText('');
         }}
       >
-        <input className="step-input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a step…" />
+        <input className="step-input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a step…" aria-label={`Add a step to ${plan.title}`} />
       </form>
-      <button className="link-danger small" onClick={() => softDelete('plans', plan.id)}>
-        Delete plan
-      </button>
+      {/* Destructive actions live behind the plan's menu, away from the step input. */}
+      <div className="plan-foot">
+        <IconButton icon="more" label={`More options for ${plan.title}`} onClick={() => setMenu(true)} />
+      </div>
+      {editing && <ItemSheet item={editing} onClose={() => setEditing(null)} />}
+      {menu && <PlanMenu plan={plan} onClose={() => setMenu(false)} />}
+    </div>
+  );
+}
+
+function PlanMenu({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+  const [title, setTitle] = useState(plan.title ?? '');
+  async function close() {
+    if (title.trim() && title.trim() !== plan.title) await renamePlan(plan.id, title.trim());
+    onClose();
+  }
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  });
+  return (
+    <div className="sheet-backdrop" onClick={close}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`Options for ${plan.title}`}>
+        <input className="sheet-title" aria-label="Plan name" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && close()} />
+        <div className="sheet-foot">
+          <button
+            className="link-danger"
+            onClick={async () => {
+              await withUndo('plans', plan.id, `Deleted plan: ${plan.title}`, () => softDelete('plans', plan.id));
+              onClose();
+            }}
+          >
+            Delete plan
+          </button>
+          <button className="btn" onClick={close}>
+            Done
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

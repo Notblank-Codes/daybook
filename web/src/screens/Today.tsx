@@ -4,7 +4,10 @@ import { todayQueries } from '../data/queries';
 import { ItemRow, type Row } from '../ui/ItemRow';
 import { ItemSheet } from '../ui/ItemSheet';
 import { longDate, today, addDays } from '../core/dates';
-import { setDue, setStatus } from '../data/actions';
+import { setDue, setStatus, CAPTURE_COUNT_SQL } from '../data/actions';
+import { withUndo } from '../data/undo';
+import { isTodayEmpty, showCaptureHint } from '../core/today';
+import { usePersistent } from '../ui/usePersistent';
 
 const FOCUS_CAP = 5;
 
@@ -24,12 +27,17 @@ export function Today({ goBuy }: { goBuy: () => void }) {
   const someday = useQuery<Row>(q.someday.sql, q.someday.params).data;
   const done = useQuery<Row>(q.doneToday.sql, q.doneToday.params).data;
   const buyCount = useQuery<{ n: number }>(q.buyCount.sql, q.buyCount.params).data[0]?.n ?? 0;
+  const captured = useQuery<{ n: number }>(CAPTURE_COUNT_SQL).data[0]?.n;
 
   const [open, setOpen] = useState<Row | null>(null);
-  const [showUpcoming, setShowUpcoming] = useState(false);
-  const [showSomeday, setShowSomeday] = useState(false);
+  const [showUpcoming, setShowUpcoming] = usePersistent('today.upcoming', false);
+  const [showSomeday, setShowSomeday] = usePersistent('today.someday', false);
+  const [showDone, setShowDone] = usePersistent('today.done', true);
 
-  const nothingYet = !focus.length && !due.length && !anytime.length && !done.length && !waiting.length;
+  const nothingYet = isTodayEmpty({
+    focus: focus.length, due: due.length, waiting: waiting.length, anytime: anytime.length,
+    upcoming: upcoming.length, someday: someday.length, done: done.length,
+  });
 
   return (
     <div className="screen">
@@ -48,10 +56,15 @@ export function Today({ goBuy }: { goBuy: () => void }) {
 
       {nothingYet && (
         <div className="empty">
-          <p>Type anything above and press Enter.</p>
-          <p className="hint">
-            <b>b</b> rice 2 bags → Buy · <b>j</b> good day → Journal · <b>p</b> trip in March → Plan · call mum tomorrow 9am → Do
-          </p>
+          <p>A clear day.</p>
+          {captured != null && showCaptureHint(captured) ? (
+            <p className="hint">
+              Type anything above and press Enter. <b>b</b> rice 2 bags → Buy · <b>j</b> good day → Journal · <b>p</b> trip in March → Plan · call mum
+              tomorrow 9am → Do
+            </p>
+          ) : (
+            <p className="hint">Add anything above when it comes to mind.</p>
+          )}
         </div>
       )}
 
@@ -71,7 +84,7 @@ export function Today({ goBuy }: { goBuy: () => void }) {
 
       {due.length > 0 && (
         <section>
-          <h2>Today</h2>
+          <h2>Due today</h2>
           <ul className="list">
             {due.map((i) => (
               <ItemRow key={i.id} item={i} onOpen={setOpen} showDate={i.due_on !== t || !!i.remind_at} />
@@ -87,12 +100,14 @@ export function Today({ goBuy }: { goBuy: () => void }) {
           <ul className="list">
             {waiting.map((i) => (
               <li key={i.id} className="triage">
-                <span className="item-title">{i.title}</span>
+                <button className="triage-title" onClick={() => setOpen(i)}>
+                  {i.title}
+                </button>
                 <div className="triage-actions">
                   <button onClick={() => setDue(i.id, t)}>Today</button>
                   <button onClick={() => setDue(i.id, addDays(t, 7))}>Next week</button>
-                  <button onClick={() => setStatus(i.id, 'someday')}>Someday</button>
-                  <button onClick={() => setStatus(i.id, 'let_go')}>Let go</button>
+                  <button onClick={() => withUndo('items', i.id, `Moved to Someday: ${i.title}`, () => setStatus(i.id, 'someday'))}>Someday</button>
+                  <button onClick={() => withUndo('items', i.id, `Let go: ${i.title}`, () => setStatus(i.id, 'let_go'))}>Let go</button>
                 </div>
               </li>
             ))}
@@ -111,20 +126,9 @@ export function Today({ goBuy }: { goBuy: () => void }) {
         </section>
       )}
 
-      {done.length > 0 && (
-        <section className="done-today">
-          <h2>Done today</h2>
-          <ul className="list">
-            {done.map((i) => (
-              <ItemRow key={i.id} item={i} showFocus={false} showDate={false} />
-            ))}
-          </ul>
-        </section>
-      )}
-
       {upcoming.length > 0 && (
         <section>
-          <button className="fold" onClick={() => setShowUpcoming(!showUpcoming)}>
+          <button className="fold" aria-expanded={showUpcoming} onClick={() => setShowUpcoming(!showUpcoming)}>
             Coming up ({upcoming.length}) {showUpcoming ? '▾' : '▸'}
           </button>
           {showUpcoming && (
@@ -139,13 +143,28 @@ export function Today({ goBuy }: { goBuy: () => void }) {
 
       {someday.length > 0 && (
         <section>
-          <button className="fold" onClick={() => setShowSomeday(!showSomeday)}>
+          <button className="fold" aria-expanded={showSomeday} onClick={() => setShowSomeday(!showSomeday)}>
             Someday ({someday.length}) {showSomeday ? '▾' : '▸'}
           </button>
           {showSomeday && (
             <ul className="list">
               {someday.map((i) => (
-                <ItemRow key={i.id} item={i} onOpen={setOpen} showFocus={false} />
+                <ItemRow key={i.id} item={i} onOpen={setOpen} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {done.length > 0 && (
+        <section className="done-today">
+          <button className="fold" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
+            Done today ({done.length}) {showDone ? '▾' : '▸'}
+          </button>
+          {showDone && (
+            <ul className="list">
+              {done.map((i) => (
+                <ItemRow key={i.id} item={i} onOpen={setOpen} showFocus={false} showDate={false} />
               ))}
             </ul>
           )}

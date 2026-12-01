@@ -17,7 +17,7 @@ export function applyTheme(pref: ThemePref = getThemePref()) {
   else root.setAttribute('data-theme', pref);
   // Keep the browser chrome (status bar, address bar) in step with the page background.
   const bg = getComputedStyle(root).getPropertyValue('--ds-bg').trim();
-  if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  if (bg) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg));
 }
 
 export function setThemePref(pref: ThemePref) {

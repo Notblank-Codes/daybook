@@ -136,3 +136,27 @@ export async function setJournalMood(id: string, mood: number | null) {
 }
 
 export type { ItemKind };
+
+export interface BuyFields {
+  title: string;
+  quantity: string | null;
+  unit: string | null;
+  priceMinor: number | null;
+  priceBasis: 'unit' | 'total';
+  group: string | null;
+}
+
+/** Save the Buy editor. The category/store is remembered for this item name (see groupFor). */
+export async function updateBuy(id: string, f: BuyFields) {
+  await db.execute(
+    `UPDATE items SET title = ?, quantity = ?, unit = ?, price_minor = ?, currency = ?, price_basis = ?, list_group = ?, updated_at = ? WHERE id = ?`,
+    [f.title, f.quantity, f.unit, f.priceMinor, f.priceMinor != null ? 'NGN' : null, f.priceBasis, f.group, now(), id],
+  );
+}
+
+export async function renamePlan(id: string, title: string) {
+  await db.execute(`UPDATE plans SET title = ?, updated_at = ? WHERE id = ?`, [title, now(), id]);
+}
+
+/** How many things have ever been captured (used to retire the syntax hint). */
+export const CAPTURE_COUNT_SQL = `SELECT (SELECT count(*) FROM items WHERE type != 'plan_step') + (SELECT count(*) FROM plans) + (SELECT count(*) FROM journal_entries) AS n`;

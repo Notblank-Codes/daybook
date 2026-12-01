@@ -30,7 +30,9 @@ const items = new Table(
     list_group: column.text,
     price_minor: column.integer,
     currency: column.text,
-    quantity: column.text,
+    quantity: column.text, // "2 bags"; v2 editor writes the number here and the unit in `unit`
+    unit: column.text, // v2
+    price_basis: column.text, // v2: 'unit' | 'total' (NULL = total, as M1 showed it)
     recurrence_rule: column.text,
     ...timestamps,
   },

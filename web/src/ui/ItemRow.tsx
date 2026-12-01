@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { ItemRow as Item } from '../data/schema';
 import { setDone, setFocus } from '../data/actions';
+import { withUndo } from '../data/undo';
+import { lineTotal } from '../core/buy';
 import { friendlyDate, friendlyTime } from '../core/dates';
 import { formatNaira } from '../core/parse';
 import { haptic } from './feedback';
@@ -27,7 +29,7 @@ export function ItemRow({
       setPopping(true);
       haptic('done');
       // Let the check animation play before the row moves to "Done today".
-      setTimeout(() => setDone(item.id, true), 380);
+      setTimeout(() => withUndo('items', item.id, `Done: ${item.title}`, () => setDone(item.id, true)), 380);
     } else {
       await setDone(item.id, false);
     }
@@ -35,8 +37,15 @@ export function ItemRow({
 
   const meta: string[] = [];
   if (showDate && item.due_on) meta.push(friendlyDate(item.due_on) + (item.remind_at ? ' ' + friendlyTime(item.remind_at) : ''));
-  if (item.quantity) meta.push(/^\d+$/.test(item.quantity) ? '×' + item.quantity : item.quantity);
-  if (item.price_minor != null) meta.push(formatNaira(item.price_minor));
+  const qty = [item.quantity, item.unit].filter(Boolean).join(' ');
+  if (qty) meta.push(/^\d+(\.\d+)?$/.test(qty) ? '×' + qty : qty);
+  if (item.price_minor != null)
+    meta.push(
+      item.price_basis === 'unit'
+        ? `${formatNaira(item.price_minor)} each · ${formatNaira(lineTotal(item.price_minor, item.quantity, 'unit'))}`
+        : formatNaira(item.price_minor),
+    );
+  if (item.list_group) meta.push(item.list_group);
 
   return (
     <li className={'item' + (done ? ' item-done' : '') + (popping ? ' item-pop' : '')}>
@@ -46,7 +55,7 @@ export function ItemRow({
           <path d="M7 12.5l3.2 3.2L17 9" />
         </svg>
       </button>
-      <button className="item-body" onClick={() => onOpen?.(item)}>
+      <button className="item-body" onClick={() => onOpen?.(item)} disabled={!onOpen}>
         <span className="item-title">{item.title}</span>
         {meta.length > 0 && <span className="item-meta">{meta.join(' · ')}</span>}
       </button>

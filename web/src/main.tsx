@@ -5,10 +5,15 @@ import { registerSW } from 'virtual:pwa-register';
 import { db, requestPersistentStorage } from './data/db';
 import { startSync, watchAuth } from './data/sync';
 import App from './App';
+import './ds/tokens.css';
+import './ds/ds.css';
 import './styles.css';
+import { applyTheme } from './ds/theme';
+import { runMigrations } from './data/migrations';
 
 // Offline support: cache the app and update quietly in the background.
 registerSW({ immediate: true });
+applyTheme();
 
 const root = createRoot(document.getElementById('root')!);
 
@@ -24,6 +29,7 @@ if (location.pathname.replace(/\/+$/, '') === '/styleguide') {
   );
 } else {
   requestPersistentStorage();
+  runMigrations().catch((e) => console.error('Migration skipped, data untouched:', e));
   watchAuth();
   startSync();
   root.render(

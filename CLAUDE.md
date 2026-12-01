@@ -78,7 +78,7 @@ web/public/        icons
 ## Commands (run in `web/`)
 - `npm install`
 - `npm run dev` (local dev server)
-- `npm test` (Vitest: capture parsing and dates)
+- `npm test` (Vitest: parsing, dates, buy maths, Today rules, undo, migrations, design-token contrast)
 - `npm run build` then `npx vite preview` (production build with service worker)
 
 Live app: https://daybook-7m2.pages.dev (Cloudflare Pages project `daybook`, auto-deploys on every push to `main`). Settings: root directory `web`, build command `npm run build`, output directory `dist`. The Cloudflare GitHub app has access to this repo only.
@@ -95,8 +95,17 @@ Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at bui
 | Fonts and icons | Inter and Newsreader (OFL 1.1), Lucide (ISC), all self-hosted | $0 |
 
 ## v2 status
-- Step 0 (audit, design system, `/styleguide`) is on branch `v2-design-system`, preview https://v2-design-system.daybook-7m2.pages.dev/styleguide. Waiting for Delodun's approval before P0 fixes and the restyle.
-- New dependencies on that branch, pending his OK: `@fontsource-variable/inter`, `@fontsource-variable/newsreader`. Lucide icons are copied in, not installed.
+- Step 0 (audit, design system, `/styleguide`) approved 2026-12-01, including the two `@fontsource-variable` font packages.
+- **P0 release** on branch `v2-p0` (preview https://v2-p0.daybook-7m2.pages.dev).
+  - All 11 P0 items are fixed, plus audit items A, B, D, F, G, H, I, J and K. C (edit journal entries) is in P1.6.
+  - Verified with a Playwright script: 23 checks, phone and Mac, both themes.
+  - Waiting for Delodun's OK to merge to `main`.
+- **Before the P0 production deploy:** run `supabase/migrations/20261201100000_buy_fields.sql` in the Supabase SQL editor. Otherwise uploads that touch `unit` or `price_basis` fail with 42703 and retry forever.
+- Preview deployments have no sync variables (they are set for Production only). Previews run local-only, on their own origin, so they never touch real data.
+- Undo: `data/undo.ts` `withUndo(table, id, msg, change)` snapshots the row and writes back only the changed columns. A single toast shows for 5 s (`ui/UndoToast.tsx`).
+- Migrations: `data/migrations.ts`.
+  - Before any version bump it writes a JSON backup to IndexedDB `daybook-backups` (last 3 kept). Settings offers to download them.
+  - v2 adds `items.unit` and `items.price_basis`. NULL basis means total.
 
 ## Known issues / next up
 - iPhone: no vibration (Safari has no vibration API); animation carries the feedback.
