@@ -115,10 +115,15 @@ Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at bui
 
 - **P1** on branch `v2-p1` (preview https://v2-p1.daybook-7m2.pages.dev), one commit per feature. Not yet approved for production.
   - Done: P1.1 item editor, P1.2 swipes and shortcuts, P1.3 search, P1.4 Buy store mode, P1.5 plan detail, P1.6 journal history, P1.7 habit loop, P1.8 part 1 (in-app reminder banner and alerts while open), P1.9 auth (reset, show password).
-  - Waiting on Delodun: P1.8 part 2, web push when closed. Proposed: Supabase pg_cron every minute + Edge Function with `web-push`, `push_subscriptions` table, VAPID keys as function secrets. Asked 2026-12-01.
+  - P1.8 part 2 (push when closed), approved 2026-12-01 ("make the best pick and ship"):
+    - `supabase/functions/send-reminders/index.ts` (Deno, `npm:web-push@3.6.7`, deploy with **Verify JWT off**). GET returns the VAPID public key; POST sends due reminders. It makes its own VAPID pair on first use and keeps it in `push_keys` (RLS, no policies), so nobody pastes a secret.
+    - `20261201400000_push.sql`: `push_subscriptions` (own rows), `push_sent` (send-once claims), `push_keys`, `claim_due_reminders()` (reminders due in the last 15 min, claimed atomically; service role only).
+    - `20261201410000_push_cron.sql`: pg_cron + pg_net call the function every minute (also keeps Supabase awake). Apply only after the function is deployed.
+    - Client: `data/push.ts`, Settings toggle in `ui/Reminders.tsx` (`PushToggle`), `public/push-sw.js` imported into the generated SW (`workbox.importScripts`). Tapping a reminder opens the item (`/?item=<id>` or a SW message). iPhone needs the Home Screen app (iOS 16.4+).
+    - Headless Chromium denies notifications; test with `chromium.launch({ channel: 'chromium' })` and CDP `ServiceWorker.deliverPushMessage` (`/tmp/claude-0/p8push.cjs`).
   - Habit loop: streak/activity derived from row timestamps (`ui/useHabits.ts`); ritual times, handled state, recap seen and reminder dismissals are per device in localStorage (`daybook.ui.*`).
   - Password reset uses Supabase's built-in email (rate limited, a few per hour). Check Auth > URL Configuration allows https://daybook-7m2.pages.dev before production.
-  - **Before merging to `main`, apply** `supabase/migrations/20261201200000_remind_before.sql` and `20261201300000_step_position.sql` to the live Supabase project (SQL editor). Local schema is v4.
+  - **Before merging to `main`, in order:** apply `20261201200000_remind_before.sql`, `20261201300000_step_position.sql` and `20261201400000_push.sql` in the live SQL editor; deploy the `send-reminders` function (Verify JWT off); then apply `20261201410000_push_cron.sql`. Local schema is v4.
   - Repeat rules: `core/recur.ts` (RRULE subset in `recurrence_rule`). Completing a repeating item creates the next copy (`completeItem`). Repeating Buy items wait in "Coming back" until their date.
   - `remind_before`: minutes before `remind_at`; NULL = at the time, -1 = off. Nothing notifies yet (P1.8).
   - Dated or focused plan steps show on Today. Step order: `items.position` 1..n.
@@ -128,6 +133,5 @@ Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at bui
 ## Known issues / next up
 - Capture reads `₦45k`, `n45k`, `@45k`, and on Buy lines also a bare `45k`. A bare `45000` stays in the title (could be a quantity).
 - iPhone: no vibration (Safari has no vibration API); animation carries the feedback.
-- Reminders (`remind_at`) are stored but nothing notifies yet (M3, web push).
 - Recurring Buy items, Buy grouping, journal photos, On this day, streaks, recap: later milestones.
 - The first install downloads ~4.4 MB (mostly SQLite WASM), once.

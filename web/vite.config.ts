@@ -13,13 +13,15 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon-180.png', 'favicon.png'],
+      includeAssets: ['icon-180.png', 'favicon.png', 'push-sw.js'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,wasm,png,svg,webmanifest}', '**/*-latin-*.woff2', '**/*-latin-ext-*.woff2'],
         // Encrypted-SQLite builds (mc-*) are unused; skip them to keep the install small.
         globIgnores: ['**/mc-*'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         navigateFallback: '/index.html',
+        // Push reminders: push and notificationclick handlers.
+        importScripts: ['push-sw.js'],
       },
       manifest: {
         name: 'Daybook',

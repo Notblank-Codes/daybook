@@ -9,6 +9,7 @@ import { friendlyDate, friendlyTime, today } from '../core/dates';
 import { Icon } from '../ds/icons';
 import { usePersistent } from './usePersistent';
 import type { Row } from './ItemRow';
+import { disablePush, enablePush, pushState, type PushState } from '../data/push';
 
 const SQL = `SELECT * FROM items WHERE deleted_at IS NULL AND status = 'open' AND remind_at IS NOT NULL AND remind_at >= ?`;
 
@@ -92,13 +93,64 @@ export function AlertPermission() {
   const [perm, setPerm] = useState(supported ? Notification.permission : 'unsupported');
   if (!supported)
     return <p className="sub">This browser can't show alerts. On iPhone, add Daybook to your Home Screen first (Share, Add to Home Screen), then open it from there.</p>;
-  if (perm === 'granted') return <p className="sub">Alerts are on for this device. They show while Daybook is open.</p>;
+  if (perm === 'granted') return <PushToggle />;
   if (perm === 'denied') return <p className="sub">Alerts are blocked for Daybook. Turn them on in your browser or phone settings.</p>;
   return (
     <div className="btn-col">
       <button className="btn btn-quiet" onClick={async () => setPerm(await Notification.requestPermission())}>
         <Icon name="bell" size={18} /> Allow alerts on this device
       </button>
+    </div>
+  );
+}
+
+const PUSH_TEXT: Record<PushState, string> = {
+  unsupported: "This browser can't get reminders while Daybook is closed. Alerts still show while it's open.",
+  'needs-install': 'To get reminders while Daybook is closed, add it to your Home Screen (Share, Add to Home Screen) and open it from there.',
+  'signed-out': 'Alerts show while Daybook is open. Sign in under Sync to also get them when Daybook is closed.',
+  off: 'Alerts show while Daybook is open.',
+  on: 'Reminders arrive on this device even when Daybook is closed.',
+  blocked: 'Alerts are blocked for Daybook. Turn them on in your browser or phone settings.',
+};
+
+/** Settings: reminders when the app is closed (web push), per device. */
+export function PushToggle() {
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    pushState().then(setState, () => setState('unsupported'));
+  }, []);
+  if (!state) return null;
+  const run = async (f: () => Promise<PushState>) => {
+    setBusy(true);
+    setErr('');
+    try {
+      setState(await f());
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="btn-col">
+      <p className="sub">{PUSH_TEXT[state]}</p>
+      {state === 'off' && (
+        <button className="btn btn-quiet" disabled={busy} onClick={() => run(enablePush)}>
+          <Icon name="bell" size={18} /> {busy ? 'Turning on…' : 'Also remind me when Daybook is closed'}
+        </button>
+      )}
+      {state === 'on' && (
+        <button className="btn btn-quiet" disabled={busy} onClick={() => run(disablePush)}>
+          Stop reminders when closed
+        </button>
+      )}
+      {err && (
+        <p className="sub form-msg" role="alert">
+          {err}
+        </p>
+      )}
     </div>
   );
 }

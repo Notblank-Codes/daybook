@@ -29,13 +29,13 @@ const TABS: { id: Exclude<Tab, 'settings'>; label: string; icon: IconName; kind:
 ];
 
 /** Read launch parameters: home screen shortcuts (?tab=buy) and the Android share sheet (?text=…). */
-function readLaunch(): { tab: Tab; text?: string; focus: boolean } {
+function readLaunch(): { tab: Tab; text?: string; focus: boolean; item?: string } {
   const p = new URLSearchParams(location.search);
   const tab = (TABS.find((t) => t.id === p.get('tab'))?.id ?? 'today') as Tab;
   const shared = [p.get('title'), p.get('text'), p.get('url')].filter(Boolean).join(' ').trim();
   const text = p.get('add') || shared || undefined;
   if (location.search) history.replaceState(null, '', location.pathname);
-  return { tab, text, focus: p.has('add') || p.has('capture') || !!shared };
+  return { tab, text, focus: p.has('add') || p.has('capture') || !!shared, item: p.get('item') ?? undefined };
 }
 
 const launch = readLaunch();
@@ -63,6 +63,21 @@ export default function App() {
   const openSearch = useCallback(() => setSearching(true), []);
   const { help, openHelp, closeHelp } = useShortcuts({ goTab, search: openSearch });
 
+  // Tapped a reminder: open that item (launch link, or a message from the service worker).
+  const openItem = useCallback(async (id: string) => {
+    const row = await db.getOptional<Row>(
+      `SELECT items.*, (SELECT title FROM plans WHERE plans.id = items.plan_id) AS plan_title FROM items WHERE id = ?`,
+      [id],
+    );
+    if (row) setFound(row);
+  }, []);
+  useEffect(() => {
+    if (launch.item) openItem(launch.item);
+    const m = (e: MessageEvent) => e.data?.type === 'daybook:open-item' && openItem(e.data.id);
+    navigator.serviceWorker?.addEventListener('message', m);
+    return () => navigator.serviceWorker?.removeEventListener('message', m);
+  }, [openItem]);
+
   async function pick(h: SearchHit) {
     setSearching(false);
     if (h.kind === 'plan') {
@@ -71,13 +86,7 @@ export default function App() {
     } else if (h.kind === 'journal') {
       setTab('journal');
       if (h.date) requestOpen('journal', h.date);
-    } else {
-      const row = await db.getOptional<Row>(
-        `SELECT items.*, (SELECT title FROM plans WHERE plans.id = items.plan_id) AS plan_title FROM items WHERE id = ?`,
-        [h.id],
-      );
-      if (row) setFound(row);
-    }
+    } else await openItem(h.id);
   }
 
   return (
