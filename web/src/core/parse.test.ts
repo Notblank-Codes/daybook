@@ -106,6 +106,12 @@ describe('Buy parsing', () => {
 
   it('does not treat a lone number in a name as a price', () => {
     expect(parseBuy('7up').priceMinor).toBeUndefined();
+    // bare "15k" on a Buy line is a price
+    expect(parseBuy('tomatoes 15k')).toMatchObject({ title: 'tomatoes', priceMinor: 1_500_000 });
+    expect(parseBuy('rice 2 bags 45k')).toMatchObject({ title: 'rice', quantity: '2 bags', priceMinor: 4_500_000 });
+    expect(parseBuy('gas 2.5k')).toMatchObject({ title: 'gas', priceMinor: 250_000 });
+    expect(parseBuy('k-pop album').priceMinor).toBeUndefined();
+    expect(parseBuy('3kg beans')).toMatchObject({ quantity: '3kg', title: 'beans' });
   });
 });
 

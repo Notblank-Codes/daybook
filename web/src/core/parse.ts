@@ -120,7 +120,15 @@ export function parsePrice(text: string): { rest: string; priceMinor?: number } 
 }
 
 export function parseBuy(text: string): { title: string; quantity?: string; priceMinor?: number } {
-  const { rest, priceMinor } = parsePrice(text);
+  let { rest, priceMinor } = parsePrice(text);
+  // On a Buy line a bare "15k" or "2.5k" can only be a price (no unit is written like that).
+  if (priceMinor == null) {
+    const k = rest.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s?k(?=\s|$)/i);
+    if (k) {
+      priceMinor = Math.round(parseFloat(k[1].replace(',', '.')) * 1000 * 100);
+      rest = tidy(rest.slice(0, k.index) + ' ' + rest.slice((k.index ?? 0) + k[0].length));
+    }
+  }
   let title = rest;
   let quantity: string | undefined;
 

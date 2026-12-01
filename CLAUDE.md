@@ -3,7 +3,7 @@
 `BRIEF.md` is the product spec. Never edit it unless Delodun asks.
 
 ## Current milestone
-**v2** (brief posted 2026-12-01): P0 and restyle live; P1.1-P1.6 on preview branch `v2-p1`, P1.7 (habit loop) next. M2 sync is live (Delodun signed in, sign-ups off).
+**v2** (brief posted 2026-12-01): P0 and restyle live; P1.1-P1.9 on preview branch `v2-p1` (P1.8 push pending a decision), awaiting approval for production. M2 sync is live (Delodun signed in, sign-ups off).
 - Supabase project `daybook` (ref `jhmypzsatzovzvonppef`), schema in `supabase/migrations/`. Auth: email + password, "Confirm email" off (the free tier's email OTP template can't be edited without custom SMTP, and magic links open in Safari, outside the iPhone home screen app). Turn "Allow new users to sign up" off once Delodun's account exists.
 - PowerSync Cloud free instance (EU), Supabase Auth as client auth, Sync Streams from `powersync/sync-rules.yaml`.
 Next: Mac app via Tauri, reminders.
@@ -114,7 +114,10 @@ Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at bui
   - Approved and merged to `main` 2026-12-01 03:03 PT (live).
 
 - **P1** on branch `v2-p1` (preview https://v2-p1.daybook-7m2.pages.dev), one commit per feature. Not yet approved for production.
-  - Done: P1.1 item editor, P1.2 swipes and shortcuts, P1.3 search, P1.4 Buy store mode, P1.5 plan detail, P1.6 journal history.
+  - Done: P1.1 item editor, P1.2 swipes and shortcuts, P1.3 search, P1.4 Buy store mode, P1.5 plan detail, P1.6 journal history, P1.7 habit loop, P1.8 part 1 (in-app reminder banner and alerts while open), P1.9 auth (reset, show password).
+  - Waiting on Delodun: P1.8 part 2, web push when closed. Proposed: Supabase pg_cron every minute + Edge Function with `web-push`, `push_subscriptions` table, VAPID keys as function secrets. Asked 2026-12-01.
+  - Habit loop: streak/activity derived from row timestamps (`ui/useHabits.ts`); ritual times, handled state, recap seen and reminder dismissals are per device in localStorage (`daybook.ui.*`).
+  - Password reset uses Supabase's built-in email (rate limited, a few per hour). Check Auth > URL Configuration allows https://daybook-7m2.pages.dev before production.
   - **Before merging to `main`, apply** `supabase/migrations/20261201200000_remind_before.sql` and `20261201300000_step_position.sql` to the live Supabase project (SQL editor). Local schema is v4.
   - Repeat rules: `core/recur.ts` (RRULE subset in `recurrence_rule`). Completing a repeating item creates the next copy (`completeItem`). Repeating Buy items wait in "Coming back" until their date.
   - `remind_before`: minutes before `remind_at`; NULL = at the time, -1 = off. Nothing notifies yet (P1.8).
@@ -123,7 +126,7 @@ Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at bui
   - Playwright check scripts live outside the repo (`/tmp/claude-0/p1e.cjs` … `p6j.cjs`); re-create from the thread if lost.
 
 ## Known issues / next up
-- Capture only reads a price with a currency mark (`₦45k`, `n45k`, `@45k`). Bare `15k` stays in the title. Consider in P1.
+- Capture reads `₦45k`, `n45k`, `@45k`, and on Buy lines also a bare `45k`. A bare `45000` stays in the title (could be a quantity).
 - iPhone: no vibration (Safari has no vibration API); animation carries the feedback.
 - Reminders (`remind_at`) are stored but nothing notifies yet (M3, web push).
 - Recurring Buy items, Buy grouping, journal photos, On this day, streaks, recap: later milestones.
