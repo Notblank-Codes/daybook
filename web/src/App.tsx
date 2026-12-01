@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Capture } from './ui/Capture';
 import { Today } from './screens/Today';
 import { Buy } from './screens/Buy';
@@ -11,6 +11,7 @@ import { UndoToast } from './ui/UndoToast';
 import { TodayAside } from './ui/TodayAside';
 import { Icon, type IconName } from './ds/icons';
 import { IconButton } from './ds/components';
+import { ShortcutHelp, useShortcuts } from './ui/useShortcuts';
 
 type Tab = 'today' | 'buy' | 'plans' | 'journal' | 'settings';
 const TABS: { id: Exclude<Tab, 'settings'>; label: string; icon: IconName; kind: ItemKind }[] = [
@@ -43,6 +44,8 @@ export default function App() {
 
   const current = TABS.find((t) => t.id === (tab === 'settings' ? lastTab : tab))!;
   const go = (t: Tab) => setTab(t);
+  const goTab = useCallback((i: number) => setTab(TABS[i].id), []);
+  const { help, openHelp, closeHelp } = useShortcuts({ goTab });
 
   return (
     <div className={`app app-${tab}`}>
@@ -61,6 +64,9 @@ export default function App() {
             Settings
           </button>
         </nav>
+        <button className="side-keys" onClick={openHelp}>
+          <kbd>?</kbd> Keyboard shortcuts
+        </button>
       </aside>
 
       <div className="main-col">
@@ -90,6 +96,7 @@ export default function App() {
         ))}
       </nav>
       <UndoToast />
+      {help && <ShortcutHelp onClose={closeHelp} />}
     </div>
   );
 }
