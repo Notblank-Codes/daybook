@@ -3,8 +3,10 @@
 `BRIEF.md` is the product spec. Never edit it unless Delodun asks.
 
 ## Current milestone
-**M1, daily driver on the phones** (built 2026-12-01). Local storage only, no sync yet.
-Next: M2 (Supabase + PowerSync sync, sign-in, RLS, Mac app via Tauri).
+**M2, sync** (in progress 2026-12-01). M1 (daily driver on the phones) is live.
+- Supabase project `daybook` (ref `jhmypzsatzovzvonppef`), schema in `supabase/migrations/`. Auth: email + password, "Confirm email" off (the free tier's email OTP template can't be edited without custom SMTP, and magic links open in Safari, outside the iPhone home screen app). Turn "Allow new users to sign up" off once Delodun's account exists.
+- PowerSync Cloud free instance (EU), Supabase Auth as client auth, Sync Streams from `powersync/sync-rules.yaml`.
+Next: Mac app via Tauri, reminders.
 
 ## Hard constraints
 - **$0 running cost.** Delodun will not pay for anything (no Apple Developer fee, no paid plans). Every service must stay on a free tier.
@@ -41,7 +43,7 @@ web/public/        icons
 Live app: https://daybook-7m2.pages.dev (Cloudflare Pages project `daybook`, auto-deploys on every push to `main`). Settings: root directory `web`, build command `npm run build`, output directory `dist`. The Cloudflare GitHub app has access to this repo only.
 
 ## Environment variables
-None in M1. M2 will add (names only): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_POWERSYNC_URL`. The Supabase service role key never goes in the app or repo.
+Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at build time): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_POWERSYNC_URL`. Without all three the app runs local-only. Changing them needs a redeploy. The Supabase service role key never goes in the app or repo.
 
 ## Known issues / next up
 - iPhone: no vibration (Safari has no vibration API); animation carries the feedback.

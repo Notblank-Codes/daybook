@@ -26,18 +26,20 @@ export function watchAuth() {
   });
 }
 
-/** Step 1 of sign-in: email a 6-digit code (works inside the home screen app). */
-export async function sendCode(email: string) {
+/** Sign in with email and password. The session then lasts until you sign out. */
+export async function signIn(email: string, password: string) {
   if (!supabase) throw new Error('Sync is not set up yet');
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  await startSync();
 }
 
-/** Step 2: verify the code. The session then lasts until you sign out. */
-export async function verifyCode(email: string, code: string) {
+/** Create the one Daybook account (email confirmation is off, so it signs in straight away). */
+export async function createAccount(email: string, password: string) {
   if (!supabase) throw new Error('Sync is not set up yet');
-  const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
+  const { data, error } = await supabase.auth.signUp({ email, password });
   if (error) throw error;
+  if (!data.session) throw new Error('Account created. Now tap Sign in.');
   await startSync();
 }
 

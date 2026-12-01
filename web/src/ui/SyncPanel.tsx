@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { useStatus } from '@powersync/react';
 import { SYNC_CONFIGURED } from '../data/config';
 import { supabase } from '../data/supabase';
-import { sendCode, verifyCode, signOut } from '../data/sync';
+import { signIn, createAccount, signOut } from '../data/sync';
 
 export function SyncPanel() {
   const status = useStatus();
   const [email, setEmail] = useState(() => localStorage.getItem('daybook.email') ?? '');
-  const [code, setCode] = useState('');
-  const [stage, setStage] = useState<'email' | 'code'>('email');
+  const [password, setPassword] = useState('');
+  const [creating, setCreating] = useState(false);
   const [user, setUser] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -28,6 +28,7 @@ export function SyncPanel() {
     setMsg('');
     try {
       await fn();
+      setPassword('');
     } catch (e) {
       setMsg((e as Error).message);
     } finally {
@@ -55,30 +56,32 @@ export function SyncPanel() {
       className="signin"
       onSubmit={(e) => {
         e.preventDefault();
-        if (stage === 'email')
-          run(async () => {
-            localStorage.setItem('daybook.email', email.trim());
-            await sendCode(email.trim());
-            setStage('code');
-            setMsg('Check your email for a 6-digit code.');
-          });
-        else run(() => verifyCode(email.trim(), code));
+        const em = email.trim();
+        localStorage.setItem('daybook.email', em);
+        run(() => (creating ? createAccount(em, password) : signIn(em, password)));
       }}
     >
-      <p className="sub">Sign in once on each device to sync your lists between them. Nothing you've added is lost.</p>
-      {stage === 'email' ? (
-        <input type="email" inputMode="email" autoComplete="email" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      ) : (
-        <input inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value)} required />
-      )}
+      <p className="sub">
+        {creating
+          ? 'Create your Daybook account once. Then sign in with it on each device.'
+          : "Sign in once on each device to sync your lists between them. Nothing you've added is lost."}
+      </p>
+      <input type="email" inputMode="email" autoComplete="email" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <input
+        type="password"
+        autoComplete={creating ? 'new-password' : 'current-password'}
+        placeholder={creating ? 'Choose a password (8+ characters)' : 'Password'}
+        minLength={creating ? 8 : undefined}
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        required
+      />
       <button className="btn" disabled={busy}>
-        {stage === 'email' ? 'Email me a code' : 'Sign in'}
+        {busy ? 'One moment…' : creating ? 'Create account' : 'Sign in'}
       </button>
-      {stage === 'code' && (
-        <button type="button" className="inline-link small" onClick={() => setStage('email')}>
-          Use a different email
-        </button>
-      )}
+      <button type="button" className="inline-link small" onClick={() => { setCreating(!creating); setMsg(''); }}>
+        {creating ? 'I already have an account' : 'First time? Create your account'}
+      </button>
       {msg && <p className="sub">{msg}</p>}
     </form>
   );

@@ -1,9 +1,10 @@
-# PowerSync sync rules: each signed-in user receives only their own rows.
-# Tombstones (deleted_at set) sync too, so deletes reach every device.
-bucket_definitions:
-  user_data:
-    parameters: select request.user_id() as user_id
-    data:
-      - select * from items where user_id = bucket.user_id
-      - select * from plans where user_id = bucket.user_id
-      - select * from journal_entries where user_id = bucket.user_id
+# Deployed in the PowerSync dashboard (Sync Streams). Each user only receives their own rows.
+config:
+  edition: 3
+streams:
+  my_data:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM items WHERE user_id = auth.user_id()
+      - SELECT * FROM plans WHERE user_id = auth.user_id()
+      - SELECT * FROM journal_entries WHERE user_id = auth.user_id()
