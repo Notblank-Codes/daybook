@@ -5,6 +5,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { db, requestPersistentStorage } from './data/db';
 import { startSync, watchAuth } from './data/sync';
 import App from './App';
+import './ds/fonts';
 import './ds/tokens.css';
 import './ds/ds.css';
 import './styles.css';

@@ -107,7 +107,14 @@ Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at bui
   - Before any version bump it writes a JSON backup to IndexedDB `daybook-backups` (last 3 kept). Settings offers to download them.
   - v2 adds `items.unit` and `items.price_basis`. NULL basis means total.
 
+- **Restyle** on branch `v2-restyle` (preview https://v2-restyle.daybook-7m2.pages.dev).
+  - Fonts and tokens are used on every screen. 900 px and up gets a sidebar; 1240 px and up adds a Today side panel (Buy, today's line, next plan step).
+  - Today: greeting, day summary, focus ring and a celebration when focus is done. Check-off settles after ~1 s with an animated strike.
+  - The P0 Playwright checks pass in all 4 theme × size combinations.
+  - Waiting for Delodun's OK to merge.
+
 ## Known issues / next up
+- Capture only reads a price with a currency mark (`₦45k`, `n45k`, `@45k`). Bare `15k` stays in the title. Consider in P1.
 - iPhone: no vibration (Safari has no vibration API); animation carries the feedback.
 - Reminders (`remind_at`) are stored but nothing notifies yet (M3, web push).
 - Recurring Buy items, Buy grouping, journal photos, On this day, streaks, recap: later milestones.

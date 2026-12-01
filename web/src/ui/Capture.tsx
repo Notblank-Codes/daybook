@@ -10,7 +10,7 @@ const PLACEHOLDER: Record<ItemKind, string> = {
   do: 'Add anything…',
   buy: 'Add to Buy…',
   plan: 'New plan…',
-  journal: 'One line about today…',
+  journal: 'Write a line…',
 };
 
 function parseWithDefault(raw: string, fallback: ItemKind): Parsed {

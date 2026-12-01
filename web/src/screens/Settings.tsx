@@ -22,7 +22,7 @@ export function Settings({ close }: { close: () => void }) {
   return (
     <div className="screen settings">
       <header className="day-head">
-        <button className="inline-link" onClick={close}>
+        <button className="inline-link back-link" onClick={close}>
           ← Back
         </button>
         <h1>Settings</h1>

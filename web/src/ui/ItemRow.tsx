@@ -6,8 +6,9 @@ import { lineTotal } from '../core/buy';
 import { friendlyDate, friendlyTime } from '../core/dates';
 import { formatNaira } from '../core/parse';
 import { haptic } from './feedback';
+import { Icon } from '../ds/icons';
 
-export type Row = Item & { id: string };
+export type Row = Item & { id: string; plan_title?: string | null };
 
 export function ItemRow({
   item,
@@ -25,11 +26,12 @@ export function ItemRow({
   const focused = !!item.focused_on;
 
   async function toggle() {
+    if (popping) return;
     if (!done) {
       setPopping(true);
       haptic('done');
       // Let the check animation play before the row moves to "Done today".
-      setTimeout(() => withUndo('items', item.id, `Done: ${item.title}`, () => setDone(item.id, true)), 380);
+      setTimeout(() => withUndo('items', item.id, `Done: ${item.title}`, () => setDone(item.id, true)), 950);
     } else {
       await setDone(item.id, false);
     }
@@ -46,6 +48,8 @@ export function ItemRow({
         : formatNaira(item.price_minor),
     );
   if (item.list_group) meta.push(item.list_group);
+  if (item.plan_title) meta.push(item.plan_title);
+  if (item.recurrence_rule) meta.push('Repeats');
 
   return (
     <li className={'item' + (done ? ' item-done' : '') + (popping ? ' item-pop' : '')}>
@@ -68,7 +72,7 @@ export function ItemRow({
           }}
           aria-label={focused ? 'Remove from focus' : 'Add to focus'}
         >
-          {focused ? '★' : '☆'}
+          <Icon name="star" size={22} fill={focused ? 'currentColor' : 'none'} />
         </button>
       )}
     </li>

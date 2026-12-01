@@ -42,7 +42,8 @@ export const todayQueries = (today: string) => {
       params: [],
     },
     doneToday: {
-      sql: `SELECT * FROM items WHERE ${LIVE} AND type IN ('do', 'plan_step') AND status = 'done'
+      sql: `SELECT items.*, (SELECT title FROM plans WHERE plans.id = items.plan_id) AS plan_title FROM items
+            WHERE ${LIVE} AND type IN ('do', 'plan_step') AND status = 'done'
             AND completed_at >= ? ORDER BY completed_at DESC`,
       params: [startOfTodayIso()],
     },

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ProgressRing } from '../ds/components';
+import { Icon } from '../ds/icons';
 import { useQuery } from '@powersync/react';
 import { todayQueries } from '../data/queries';
 import { ItemRow, type Row } from '../ui/ItemRow';
@@ -11,9 +13,8 @@ import { usePersistent } from '../ui/usePersistent';
 
 const FOCUS_CAP = 5;
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+export function greeting(h = new Date().getHours()) {
+  return h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night';
 }
 
 export function Today({ goBuy }: { goBuy: () => void }) {
@@ -34,6 +35,26 @@ export function Today({ goBuy }: { goBuy: () => void }) {
   const [showSomeday, setShowSomeday] = usePersistent('today.someday', false);
   const [showDone, setShowDone] = usePersistent('today.done', true);
 
+  // Focus progress counts today's focus picks that are already done.
+  const focusDone = done.filter((i) => i.focused_on === t).length;
+  const focusTotal = focus.length + focusDone;
+  const [celebrate, setCelebrate] = useState(false);
+  const prevOpen = useRef<number | null>(null);
+  useEffect(() => {
+    // The last focus item just got done: a brief, quiet moment.
+    if (prevOpen.current != null && prevOpen.current > 0 && focus.length === 0 && focusDone > 0) setCelebrate(true);
+    prevOpen.current = focus.length;
+  }, [focus.length, focusDone]);
+  useEffect(() => {
+    if (!celebrate) return;
+    const id = setTimeout(() => setCelebrate(false), 2600);
+    return () => clearTimeout(id);
+  }, [celebrate]);
+
+  const summary: string[] = [];
+  if (focusTotal) summary.push(`${focusDone} of ${focusTotal} focus done`);
+  else if (done.length) summary.push(`${done.length} done today`);
+
   const nothingYet = isTodayEmpty({
     focus: focus.length, due: due.length, waiting: waiting.length, anytime: anytime.length,
     upcoming: upcoming.length, someday: someday.length, done: done.length,
@@ -41,18 +62,27 @@ export function Today({ goBuy }: { goBuy: () => void }) {
 
   return (
     <div className="screen">
-      <header className="day-head">
-        <p className="eyebrow">{longDate(t)}</p>
-        <h1>{greeting()}</h1>
-        <p className="sub">
-          {done.length > 0 ? `${done.length} done today. ` : ''}
-          {buyCount > 0 && (
-            <button className="inline-link" onClick={goBuy}>
-              {buyCount} on your Buy list
-            </button>
-          )}
-        </p>
+      <header className="day-head today-head">
+        <div>
+          <p className="eyebrow">{longDate(t)}</p>
+          <h1 className="greeting">{greeting()}</h1>
+          <p className="sub day-summary">
+            {summary.join(' · ')}
+            {summary.length > 0 && buyCount > 0 && ' · '}
+            {buyCount > 0 && (
+              <button className="inline-link" onClick={goBuy}>
+                {buyCount} on Buy list
+              </button>
+            )}
+          </p>
+        </div>
+        {focusTotal > 0 && <ProgressRing done={focusDone} total={focusTotal} size={52} />}
       </header>
+      {celebrate && (
+        <p className="celebrate" role="status">
+          ✦ Focus done. That's the day's real work. ✦
+        </p>
+      )}
 
       {nothingYet && (
         <div className="empty">
@@ -129,7 +159,7 @@ export function Today({ goBuy }: { goBuy: () => void }) {
       {upcoming.length > 0 && (
         <section>
           <button className="fold" aria-expanded={showUpcoming} onClick={() => setShowUpcoming(!showUpcoming)}>
-            Coming up ({upcoming.length}) {showUpcoming ? '▾' : '▸'}
+            Coming up ({upcoming.length}) <Icon name={showUpcoming ? 'chevronDown' : 'chevronRight'} size={18} />
           </button>
           {showUpcoming && (
             <ul className="list">
@@ -144,7 +174,7 @@ export function Today({ goBuy }: { goBuy: () => void }) {
       {someday.length > 0 && (
         <section>
           <button className="fold" aria-expanded={showSomeday} onClick={() => setShowSomeday(!showSomeday)}>
-            Someday ({someday.length}) {showSomeday ? '▾' : '▸'}
+            Someday ({someday.length}) <Icon name={showSomeday ? 'chevronDown' : 'chevronRight'} size={18} />
           </button>
           {showSomeday && (
             <ul className="list">
@@ -159,7 +189,7 @@ export function Today({ goBuy }: { goBuy: () => void }) {
       {done.length > 0 && (
         <section className="done-today">
           <button className="fold" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
-            Done today ({done.length}) {showDone ? '▾' : '▸'}
+            Done today ({done.length}) <Icon name={showDone ? 'chevronDown' : 'chevronRight'} size={18} />
           </button>
           {showDone && (
             <ul className="list">
