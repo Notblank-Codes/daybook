@@ -12,6 +12,12 @@ import { TodayAside } from './ui/TodayAside';
 import { Icon, type IconName } from './ds/icons';
 import { IconButton } from './ds/components';
 import { ShortcutHelp, useShortcuts } from './ui/useShortcuts';
+import { Search } from './ui/Search';
+import { ItemSheet } from './ui/ItemSheet';
+import type { Row } from './ui/ItemRow';
+import type { SearchHit } from './core/search';
+import { requestOpen } from './ui/nav';
+import { db } from './data/db';
 
 type Tab = 'today' | 'buy' | 'plans' | 'journal' | 'settings';
 const TABS: { id: Exclude<Tab, 'settings'>; label: string; icon: IconName; kind: ItemKind }[] = [
@@ -45,7 +51,27 @@ export default function App() {
   const current = TABS.find((t) => t.id === (tab === 'settings' ? lastTab : tab))!;
   const go = (t: Tab) => setTab(t);
   const goTab = useCallback((i: number) => setTab(TABS[i].id), []);
-  const { help, openHelp, closeHelp } = useShortcuts({ goTab });
+  const [searching, setSearching] = useState(false);
+  const [found, setFound] = useState<Row | null>(null);
+  const openSearch = useCallback(() => setSearching(true), []);
+  const { help, openHelp, closeHelp } = useShortcuts({ goTab, search: openSearch });
+
+  async function pick(h: SearchHit) {
+    setSearching(false);
+    if (h.kind === 'plan') {
+      setTab('plans');
+      requestOpen('plan', h.id);
+    } else if (h.kind === 'journal') {
+      setTab('journal');
+      if (h.date) requestOpen('journal', h.date);
+    } else {
+      const row = await db.getOptional<Row>(
+        `SELECT items.*, (SELECT title FROM plans WHERE plans.id = items.plan_id) AS plan_title FROM items WHERE id = ?`,
+        [h.id],
+      );
+      if (row) setFound(row);
+    }
+  }
 
   return (
     <div className={`app app-${tab}`}>
@@ -59,6 +85,11 @@ export default function App() {
               {t.label}
             </button>
           ))}
+          <button className="side-item" onClick={openSearch}>
+            <Icon name="search" size={22} />
+            Search
+            <kbd className="side-kbd">⌘K</kbd>
+          </button>
           <button className={'side-item' + (tab === 'settings' ? ' side-on' : '')} aria-current={tab === 'settings' ? 'page' : undefined} onClick={() => go('settings')}>
             <Icon name="settings" size={22} />
             Settings
@@ -73,6 +104,7 @@ export default function App() {
         <div className="top">
           {/* Same structure on every screen: capture, sync status, menu. */}
           <Capture defaultKind={current.kind} autoFocus={launch.focus} initialText={launch.text} />
+          <IconButton icon="search" label="Search" className="top-search" onClick={openSearch} />
           <SyncDot onClick={() => go('settings')} />
           <IconButton icon="more" label="Settings" className="top-menu" onClick={() => go('settings')} />
         </div>
@@ -97,6 +129,8 @@ export default function App() {
       </nav>
       <UndoToast />
       {help && <ShortcutHelp onClose={closeHelp} />}
+      {searching && <Search onPick={pick} onClose={() => setSearching(false)} />}
+      {found && <ItemSheet key={found.id} item={found} onClose={() => setFound(null)} />}
     </div>
   );
 }

@@ -225,6 +225,38 @@ h2 {
 .frow .ds-seg button { padding: 0 var(--ds-space-3); }
 .side-keys { margin-top: auto; display: flex; align-items: center; gap: var(--ds-space-2); min-height: var(--ds-tap); padding: 0 var(--ds-space-3); font-size: var(--ds-text-sm); color: var(--ds-text-secondary); border-radius: var(--ds-radius-row); }
 .side-keys:hover { color: var(--ds-text-primary); background: var(--ds-surface-1); }
+.top-search { flex: none; }
+.side-kbd { margin-left: auto; }
+.jday-flash { animation: flash 2s var(--ds-ease); border-radius: var(--ds-radius-row); }
+@keyframes flash { 0%, 40% { background: var(--ds-accent-soft); box-shadow: 0 0 0 var(--ds-space-2) var(--ds-accent-soft); } 100% { background: transparent; box-shadow: 0 0 0 var(--ds-space-2) transparent; } }
+.search-backdrop { align-items: flex-start; }
+.sheet.search { padding: 0; display: flex; flex-direction: column; max-height: 100dvh; height: 100dvh; border-radius: 0; animation: fadein var(--ds-dur-fast); }
+.sheet.search::before { display: none; }
+.search-box { display: flex; align-items: center; gap: var(--ds-space-2); padding: calc(var(--ds-space-3) + env(safe-area-inset-top)) var(--ds-space-4) var(--ds-space-2); color: var(--ds-text-secondary); }
+.search-box input { flex: 1; min-width: 0; height: var(--ds-tap); border: 0; background: transparent; font: inherit; font-size: var(--ds-text-lg); color: var(--ds-text-primary); outline: none; -webkit-appearance: none; appearance: none; }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-box input:focus-visible { box-shadow: none; }
+.search-cancel { min-height: var(--ds-tap); padding: 0 var(--ds-space-2); color: var(--ds-accent); font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); }
+.search-filters { display: flex; gap: var(--ds-space-2); padding: var(--ds-space-1) var(--ds-space-4) var(--ds-space-3); overflow-x: auto; border-bottom: var(--ds-hairline) solid var(--ds-border); scrollbar-width: none; }
+.search-filters .chip { min-height: var(--ds-tap); flex: none; }
+.search-results { flex: 1; overflow-y: auto; padding: var(--ds-space-2) var(--ds-space-2) calc(var(--ds-space-5) + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+.search-empty { padding: var(--ds-space-5) var(--ds-space-3); color: var(--ds-text-secondary); font-size: var(--ds-text-sm); text-align: center; }
+.search-group { margin: var(--ds-space-3) var(--ds-space-3) var(--ds-space-1); font-size: var(--ds-text-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--ds-text-secondary); font-weight: var(--ds-weight-semibold); }
+.search-hit { display: flex; align-items: flex-start; gap: var(--ds-space-3); min-height: var(--ds-tap); padding: var(--ds-space-3); border-radius: var(--ds-radius-row); cursor: pointer; }
+.search-hit .ds-dot { margin-top: 8px; flex: none; }
+.search-hit[aria-selected='true'] { background: var(--ds-accent-soft); }
+.search-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.search-title { color: var(--ds-text-primary); overflow-wrap: anywhere; }
+.search-hit-done .search-title { color: var(--ds-text-secondary); }
+.search-meta { font-size: var(--ds-text-sm); color: var(--ds-text-secondary); }
+.search mark { background: var(--ds-highlight, var(--ds-accent-soft)); color: inherit; font-weight: var(--ds-weight-semibold); border-radius: 2px; box-shadow: 0 1px 0 var(--ds-accent); }
+@media (min-width: 900px) {
+  .top-search { display: none; }
+  .search-backdrop { align-items: flex-start; padding-top: 12vh; }
+  .sheet.search { height: auto; max-height: 70vh; border-radius: var(--ds-radius-card); max-width: 640px; }
+  .search-box { padding-top: var(--ds-space-3); }
+  .search-cancel { display: none; }
+}
 .keys-title { font-family: var(--ds-font-serif); font-size: var(--ds-text-lg); line-height: var(--ds-lh-lg); margin: 0 0 var(--ds-space-3); text-transform: none; letter-spacing: 0; color: var(--ds-text-primary); }
 .keys { margin: 0; }
 .keys > div { display: flex; justify-content: space-between; align-items: center; gap: var(--ds-space-3); min-height: 44px; border-bottom: var(--ds-hairline) solid var(--ds-border); }

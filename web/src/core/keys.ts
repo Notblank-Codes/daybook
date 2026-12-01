@@ -72,6 +72,7 @@ export const SHORTCUTS: [string, string][] = [
   ['F', 'Focus today'],
   ['E  or  Enter', 'Open'],
   ['1 – 4', 'Today, Buy, Plans, Journal'],
+  ['⌘K', 'Search'],
   ['⌘Z', 'Undo'],
   ['?', 'This list'],
 ];

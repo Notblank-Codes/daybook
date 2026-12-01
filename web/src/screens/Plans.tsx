@@ -8,6 +8,7 @@ import { withUndo } from '../data/undo';
 import { ItemSheet } from '../ui/ItemSheet';
 import { IconButton } from '../ds/components';
 import { friendlyDate } from '../core/dates';
+import { onOpen, takeOpen } from '../ui/nav';
 
 type Plan = PlanRow & { id: string };
 
@@ -15,7 +16,11 @@ export function Plans() {
   const q = planQueries();
   const plans = useQuery<Plan>(q.plans.sql, q.plans.params).data;
   const steps = useQuery<Row>(q.steps.sql, q.steps.params).data;
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => takeOpen('plan'));
+  useEffect(() => onOpen('plan', setOpenId), []);
+  useEffect(() => {
+    if (openId) document.querySelector(`[data-plan="${openId}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [openId, plans.length]);
 
   return (
     <div className="screen">
@@ -37,7 +42,7 @@ export function Plans() {
           const next = mine.find((s) => s.id === p.next_step_item_id && s.status !== 'done');
           const isOpen = openId === p.id;
           return (
-            <li key={p.id} className="plan">
+            <li key={p.id} className="plan" data-plan={p.id}>
               <button className="plan-head" onClick={() => setOpenId(isOpen ? null : p.id)}>
                 <span className="item-title">{p.title}</span>
                 <span className="item-meta">

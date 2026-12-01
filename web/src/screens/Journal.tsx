@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { onOpen, takeOpen } from '../ui/nav';
 import { useQuery } from '@powersync/react';
 import { journalQueries } from '../data/queries';
 import type { JournalRow } from '../data/schema';
-import { addDays, longDate, toLocalDate, today, fromLocalDate } from '../core/dates';
+import { addDays, daysBetween, longDate, toLocalDate, today, fromLocalDate } from '../core/dates';
 import { addJournal, setJournalMood } from '../data/actions';
 import { haptic } from '../ui/feedback';
 
@@ -28,6 +29,16 @@ export function promptFor(date: string): string {
 export function Journal() {
   const t = today();
   const [days, setDays] = useState(30);
+  // Opened from search: make sure that day is loaded, then scroll to it and flash it.
+  const [jump, setJump] = useState<string | null>(() => takeOpen('journal'));
+  useEffect(() => onOpen('journal', setJump), []);
+  useEffect(() => {
+    if (!jump) return;
+    const need = daysBetween(jump, t) + 1;
+    if (need > days) setDays(need);
+    const done = setTimeout(() => setJump(null), 2000);
+    return () => clearTimeout(done);
+  }, [jump, days, t]);
   const since = addDays(t, -days);
   const q = journalQueries(since);
   const entries = useQuery<Entry>(q.entries.sql, q.entries.params).data;
@@ -88,7 +99,7 @@ export function Journal() {
       </form>
 
       {byDay.map(([day, v]) => (
-        <article key={day} className="jday">
+        <article key={day} className={'jday' + (day === jump ? ' jday-flash' : '')} id={`j-${day}`} ref={day === jump ? (el) => el?.scrollIntoView({ block: 'center' }) : undefined}>
           <h2>{day === t ? 'Today' : longDate(day)}</h2>
           {v.entries.map((e) => (
             <p key={e.id} className="jentry">
