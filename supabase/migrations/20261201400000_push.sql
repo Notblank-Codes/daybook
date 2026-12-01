@@ -35,7 +35,7 @@ alter table public.push_keys enable row level security;
 
 -- remind_at is ISO text written by the app; a malformed value must never break the scheduler.
 create or replace function public.try_timestamptz(t text) returns timestamptz
-language plpgsql immutable as $$
+language plpgsql stable as $$
 begin
   return t::timestamptz;
 exception when others then
