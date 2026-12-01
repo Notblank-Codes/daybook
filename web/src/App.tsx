@@ -6,6 +6,7 @@ import { Plans } from './screens/Plans';
 import { Journal } from './screens/Journal';
 import { Settings } from './screens/Settings';
 import type { ItemKind } from './core/parse';
+import { SyncDot } from './ui/SyncDot';
 
 type Tab = 'today' | 'buy' | 'plans' | 'journal';
 const TABS: { id: Tab; label: string; icon: string; kind: ItemKind }[] = [
@@ -49,6 +50,7 @@ export default function App() {
     <div className="app">
       <div className="top">
         {tab !== 'journal' && <Capture defaultKind={current.kind} autoFocus={launch.focus} initialText={launch.text} />}
+        <SyncDot onClick={() => setSettings(true)} />
         <button className="gear" onClick={() => setSettings(true)} aria-label="Settings">
           ⋯
         </button>

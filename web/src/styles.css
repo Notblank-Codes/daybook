@@ -178,3 +178,13 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: v
 @keyframes fadein { from { opacity: 0; } }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- sync ---------- */
+.sync-dot { width: 22px; height: 50px; display: grid; place-items: center; flex: none; }
+.sync-dot span { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); opacity: .7; }
+.sync-off span { background: transparent; border: 1.5px solid var(--muted); }
+.sync-offline span { background: var(--muted); opacity: .5; }
+.sync-syncing span { animation: breathe 1.2s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .2; } }
+.signin { display: grid; gap: 8px; }
+.signin input { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 0 14px; }

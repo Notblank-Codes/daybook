@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { exportJson, exportMarkdown, importJson, saveFile } from '../data/export';
 import { today } from '../core/dates';
+import { SyncPanel } from '../ui/SyncPanel';
 
 export function Settings({ close }: { close: () => void }) {
   const [persisted, setPersisted] = useState<boolean | null>(null);
@@ -20,8 +21,12 @@ export function Settings({ close }: { close: () => void }) {
       </header>
 
       <section>
+        <h2>Sync</h2>
+        <SyncPanel />
+      </section>
+
+      <section>
         <h2>Your data</h2>
-        <p className="sub">Everything lives on this device. Sync between your phones and Mac arrives in the next update.</p>
         <div className="btn-col">
           <button className="btn" onClick={async () => saveFile(`daybook-${today()}.json`, await exportJson(), 'application/json')}>
             Export everything (JSON backup)

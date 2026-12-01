@@ -1,0 +1,9 @@
+# PowerSync sync rules: each signed-in user receives only their own rows.
+# Tombstones (deleted_at set) sync too, so deletes reach every device.
+bucket_definitions:
+  user_data:
+    parameters: select request.user_id() as user_id
+    data:
+      - select * from items where user_id = bucket.user_id
+      - select * from plans where user_id = bucket.user_id
+      - select * from journal_entries where user_id = bucket.user_id
