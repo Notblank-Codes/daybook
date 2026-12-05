@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { exportJson, exportMarkdown, importJson, saveFile } from '../data/export';
 import { today } from '../core/dates';
 import { SyncPanel } from '../ui/SyncPanel';
+import { ClaudeConnector } from '../ui/ClaudeConnector';
+import { SYNC_CONFIGURED } from '../data/config';
 import { Segmented } from '../ds/components';
 import { getThemePref, setThemePref, type ThemePref } from '../ds/theme';
 import { listBackups } from '../data/migrations';
@@ -61,6 +63,13 @@ export function Settings({ close }: { close: () => void }) {
         <h2>Sync</h2>
         <SyncPanel />
       </section>
+
+      {SYNC_CONFIGURED && (
+        <section>
+          <h2>Use with Claude</h2>
+          <ClaudeConnector />
+        </section>
+      )}
 
       <section>
         <h2>Your data</h2>

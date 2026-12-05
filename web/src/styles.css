@@ -489,3 +489,8 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: v
   .ds-toast-timer { animation-duration: 5s !important; }
   .celebrate { animation-duration: 2.6s !important; }
 }
+
+/* /oauth/consent: a single centred card */
+.consent { max-width: 420px; margin: 0 auto; padding: calc(var(--ds-space-5) * 2) var(--ds-space-4); display: grid; gap: var(--ds-space-3); }
+.consent h1 { font-family: var(--ds-font-serif); font-weight: var(--ds-weight-medium); margin: 0; }
+.consent .signin { display: grid; gap: var(--ds-space-3); }

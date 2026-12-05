@@ -34,7 +34,8 @@ function readLaunch(): { tab: Tab; text?: string; focus: boolean; item?: string 
   const tab = (TABS.find((t) => t.id === p.get('tab'))?.id ?? 'today') as Tab;
   const shared = [p.get('title'), p.get('text'), p.get('url')].filter(Boolean).join(' ').trim();
   const text = p.get('add') || shared || undefined;
-  if (location.search) history.replaceState(null, '', location.pathname);
+  // Leave other pages' parameters alone (the Claude consent page needs its authorization_id).
+  if (location.search && !location.pathname.startsWith('/oauth/')) history.replaceState(null, '', location.pathname);
   return { tab, text, focus: p.has('add') || p.has('capture') || !!shared, item: p.get('item') ?? undefined };
 }
 

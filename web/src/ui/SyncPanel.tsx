@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStatus } from '@powersync/react';
 import { SYNC_CONFIGURED } from '../data/config';
 import { supabase } from '../data/supabase';
-import { signIn, signOut, sendReset, setNewPassword, friendlyAuthError, recovering } from '../data/sync';
+import { signIn, createAccount, signOut, sendReset, setNewPassword, friendlyAuthError, recovering } from '../data/sync';
 import { Icon } from '../ds/icons';
 
 function PasswordInput({ value, onChange, autoComplete, placeholder, minLength }: { value: string; onChange: (v: string) => void; autoComplete: string; placeholder: string; minLength?: number }) {
@@ -29,7 +29,7 @@ function PasswordInput({ value, onChange, autoComplete, placeholder, minLength }
   );
 }
 
-type Mode = 'signin' | 'forgot' | 'sent' | 'newpw';
+type Mode = 'signin' | 'signup' | 'forgot' | 'sent' | 'newpw';
 
 export function SyncPanel() {
   const status = useStatus();
@@ -113,6 +113,8 @@ export function SyncPanel() {
   }
 
   const forgot = mode === 'forgot';
+  const signup = mode === 'signup';
+  const go = (m: Mode) => (setMode(m), setMsg(''));
   return (
     <form
       className="signin"
@@ -121,20 +123,46 @@ export function SyncPanel() {
         const em = email.trim();
         localStorage.setItem('daybook.email', em);
         if (forgot) run(() => sendReset(em), 'sent');
+        else if (signup) run(() => createAccount(em, password));
         else run(() => signIn(em, password));
       }}
     >
       <p className="sub">
-        {forgot ? "Enter your email and we'll send a link to choose a new password." : "Sign in once on each device to sync your lists between them. Nothing you've added is lost."}
+        {forgot
+          ? "Enter your email and we'll send a link to choose a new password."
+          : signup
+            ? "Make a free account to keep your lists safe and synced on all your devices. Everything you've already added comes with you."
+            : "Sign in once on each device to sync your lists between them. Nothing you've added is lost."}
       </p>
       <input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="Your email" aria-label="Your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      {!forgot && <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" placeholder="Password" />}
+      {!forgot && (
+        <PasswordInput
+          value={password}
+          onChange={setPassword}
+          autoComplete={signup ? 'new-password' : 'current-password'}
+          placeholder={signup ? 'Choose a password (8+ characters)' : 'Password'}
+          minLength={signup ? 8 : undefined}
+        />
+      )}
       <button className="btn" disabled={busy}>
-        {busy ? 'One moment…' : forgot ? 'Send reset link' : 'Sign in'}
+        {busy ? 'One moment…' : forgot ? 'Send reset link' : signup ? 'Create account' : 'Sign in'}
       </button>
-      <button type="button" className="inline-link small" onClick={() => (setMode(forgot ? 'signin' : 'forgot'), setMsg(''))}>
-        {forgot ? 'Back to sign in' : 'Forgot your password?'}
-      </button>
+      {signup ? (
+        <button type="button" className="inline-link small" onClick={() => go('signin')}>
+          Already have an account? Sign in
+        </button>
+      ) : (
+        <>
+          {!forgot && (
+            <button type="button" className="inline-link small" onClick={() => go('signup')}>
+              New here? Create an account
+            </button>
+          )}
+          <button type="button" className="inline-link small" onClick={() => go(forgot ? 'signin' : 'forgot')}>
+            {forgot ? 'Back to sign in' : 'Forgot your password?'}
+          </button>
+        </>
+      )}
       {msg && (
         <p className="sub form-msg" role="alert">
           {msg}
