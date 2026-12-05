@@ -18,7 +18,19 @@ applyTheme();
 
 const root = createRoot(document.getElementById('root')!);
 
-if (location.pathname.replace(/\/+$/, '') === '/styleguide') {
+const path = location.pathname.replace(/\/+$/, '');
+
+if (path === '/oauth/consent') {
+  // Where Claude (or another app) asks to use your Daybook. Loaded on demand.
+  const OAuthConsent = lazy(() => import('./ui/OAuthConsent'));
+  root.render(
+    <StrictMode>
+      <Suspense fallback={null}>
+        <OAuthConsent />
+      </Suspense>
+    </StrictMode>,
+  );
+} else if (path === '/styleguide') {
   // Hidden design-system page. Loaded on demand so the app bundle doesn't grow.
   const Styleguide = lazy(() => import('./ds/Styleguide'));
   root.render(

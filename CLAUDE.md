@@ -130,6 +130,17 @@ Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at bui
   - Buy "Clear checked" is per device (localStorage `daybook.ui.buy.clearedAt`).
   - Playwright check scripts live outside the repo (`/tmp/claude-0/p1e.cjs` … `p6j.cjs`); re-create from the thread if lost.
 
+## Open sign-ups + Claude connector (2026-12-05, branch `claude/project-thread-ksceg3`)
+- Anyone can create an account: Settings > Sync > "New here? Create an account" (`createAccount` in `data/sync.ts`). Needs Supabase Auth "Allow new users to sign up" ON. "Confirm email" stays OFF (the free built-in mailer allows only a few emails an hour).
+- Data separation: RLS (`own items/plans/journal`) + `stamp_owner` trigger + sync streams filtered by `auth.user_id()`. Verified with two users against a local Supabase stack: no reads, no writes, forged `user_id` is overwritten.
+- A device that last synced with a different account wipes its local copy before connecting (`clearIfOtherAccount`, localStorage `daybook.syncUser`). Local-only data on a never-synced device is kept and uploads into the first account.
+- Claude connector = remote MCP server `supabase/functions/mcp/index.ts` (Deno; `npm:@modelcontextprotocol/server@2.4.0`, `npm:zod@4.6.7`, supabase-js). Deploy with **Verify JWT off**. URL: `https://jhmypzsatzovzvonppef.supabase.co/functions/v1/mcp`.
+  - Sign-in is Supabase Auth's OAuth 2.1 server (free, beta): Authentication > OAuth Server ON, Authorization Path `/oauth/consent`, dynamic client registration ON. The consent page is `web/src/ui/OAuthConsent.tsx` (lazy route in `main.tsx`).
+  - The function uses the caller's own token with the public key, so RLS does all access control. No service key.
+  - Tools: add_todo, add_to_buy, add_plan, add_plan_step, add_journal_entry, complete_todo (refuses repeating items), list_todos, list_buy, list_plans, read_journal. "Today" uses the `timezone` argument, else the user's latest `push_subscriptions.tz`, else UTC.
+  - Settings shows "Use with Claude" with the address to paste.
+  - Test: local stack (`npx supabase start` with oauth_server on; run the function with local `deno run -A` since the edge container doesn't trust the egress proxy CA), web build pointed at it, then `/tmp/claude-0/flow.cjs` (25 checks). Re-create from the thread if lost.
+
 ## Known issues / next up
 - Capture reads `₦45k`, `n45k`, `@45k`, and on Buy lines also a bare `45k`. A bare `45000` stays in the title (could be a quantity).
 - iPhone: no vibration (Safari has no vibration API); animation carries the feedback.
