@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   define: {
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },
   // PowerSync ships its SQLite (WASM) and workers itself; don't pre-bundle it.
   optimizeDeps: { exclude: ['@powersync/web'] },
