@@ -9,6 +9,7 @@ import { getThemePref, setThemePref, type ThemePref } from '../ds/theme';
 import { listBackups } from '../data/migrations';
 import { HabitSettings } from '../ui/HabitSettings';
 import { AlertPermission } from '../ui/Reminders';
+import { checkForUpdate } from '../data/update';
 
 export function Settings({ close }: { close: () => void }) {
   const [persisted, setPersisted] = useState<boolean | null>(null);
@@ -125,7 +126,39 @@ export function Settings({ close }: { close: () => void }) {
           <li>Tap the microphone on your keyboard to speak instead of typing.</li>
         </ul>
       </section>
-      <p className="hint">Daybook M1 · {__BUILD_DATE__}</p>
+      <AppVersion />
     </div>
+  );
+}
+
+/** Which version is running, and a manual check. The app also updates itself on its own. */
+function AppVersion() {
+  const [state, setState] = useState<'idle' | 'checking' | 'updating' | 'latest' | 'offline' | 'unsupported'>('idle');
+  const built = new Date(__BUILD_TIME__);
+  const label = isNaN(built.getTime()) ? __BUILD_DATE__ : built.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const note = {
+    idle: 'Daybook updates itself when you open it.',
+    checking: 'Checking…',
+    updating: 'A new version is downloading. Daybook will reload by itself in a moment.',
+    latest: 'You have the latest version.',
+    offline: "You're offline. Daybook will check when you're back online.",
+    unsupported: 'Updates are checked each time this page loads.',
+  }[state];
+  return (
+    <section>
+      <h2>App version</h2>
+      <p className="sub">Version from {label}</p>
+      <p className="hint" role="status">{note}</p>
+      <button
+        className="btn btn-quiet"
+        disabled={state === 'checking' || state === 'updating'}
+        onClick={async () => {
+          setState('checking');
+          setState(await checkForUpdate());
+        }}
+      >
+        Check for updates
+      </button>
+    </section>
   );
 }

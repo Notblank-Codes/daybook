@@ -1,7 +1,6 @@
 import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PowerSyncContext } from '@powersync/react';
-import { registerSW } from 'virtual:pwa-register';
 import { db, requestPersistentStorage } from './data/db';
 import { startSync, watchAuth } from './data/sync';
 import App from './App';
@@ -11,9 +10,10 @@ import './ds/ds.css';
 import './styles.css';
 import { applyTheme } from './ds/theme';
 import { runMigrations } from './data/migrations';
+import { startUpdates } from './data/update';
 
-// Offline support: cache the app and update quietly in the background.
-registerSW({ immediate: true });
+// Offline support, and keep the installed app on the latest version (see data/update.ts).
+startUpdates();
 applyTheme();
 
 const root = createRoot(document.getElementById('root')!);

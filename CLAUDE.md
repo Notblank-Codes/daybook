@@ -148,6 +148,13 @@ Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at bui
 - `supabase/functions/mcp` treats only rules with `FREQ=` as repeating; takes effect on the next deploy of that function.
 - Check script: `/tmp/claude-0/fix1218.cjs` (58 checks). Re-create from the thread if lost.
 
+## Installed app updates itself (2026-12-18)
+- Browsers only look for a new service worker on page load, and home screen apps are mostly resumed from memory, so they stayed on old versions. `data/update.ts` (`startUpdates`) also calls `registration.update()` when the app comes back on screen, on focus/pageshow/online, and every 30 min (throttled to once a minute).
+- Still `registerType: 'autoUpdate'` (skipWaiting), but `onNeedReload` waits while text is typed or a modal sheet is open, then reloads and shows "Daybook is up to date". Settings has "App version" with "Check for updates".
+- `public/_headers` sets no-cache on sw.js, the manifest and the page; `/assets/*` immutable.
+- Devices still on an older build pick this up after one full close and reopen of the app.
+- Check script: `/tmp/claude-0/autoupdate.cjs` (old build → new → next, 7 checks; serve `/tmp/ua/live` symlink on :8765).
+
 ## Known issues / next up
 - Capture reads `₦45k`, `n45k`, `@45k`, and on Buy lines also a bare `45k`. A bare `45000` stays in the title (could be a quantity).
 - iPhone: no vibration (Safari has no vibration API); animation carries the feedback.
