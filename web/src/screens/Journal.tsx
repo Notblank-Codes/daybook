@@ -30,6 +30,28 @@ export function promptFor(date: string): string {
   return PROMPTS[dayOfYear % PROMPTS.length];
 }
 
+/** Entries longer than the list's few-line preview get a "Read all" hint; tapping opens the whole text. */
+export function isLong(text: string | null | undefined): boolean {
+  const t = text ?? '';
+  return t.length > 220 || t.split('\n').length > 4;
+}
+
+/** Grow a textarea with its text, up to `max` px, then scroll inside it. */
+export function useAutoGrow(ref: React.RefObject<HTMLTextAreaElement | null>, value: string, max?: () => number) {
+  useEffect(() => {
+    const a = ref.current;
+    if (!a) return;
+    a.style.height = 'auto';
+    const limit = max?.() ?? Infinity;
+    const h = a.scrollHeight + (a.offsetHeight - a.clientHeight); // include borders
+    a.style.height = Math.min(h, limit) + 'px';
+    a.style.overflowY = h > limit ? 'auto' : 'hidden';
+  }, [ref, value, max]);
+}
+const editorMax = () => Math.max(160, Math.round((window.visualViewport?.height ?? innerHeight) * 0.6));
+// On phones Return makes a new line (long entries need paragraphs); on a Mac keyboard Return saves.
+const returnSaves = () => matchMedia('(pointer: fine)').matches;
+
 export function Journal() {
   const t = today();
   const [days, setDays] = useState(30);
@@ -51,6 +73,8 @@ export function Journal() {
   const memories = useQuery<Entry>(q.onThisDay.sql, q.onThisDay.params).data;
   const [text, setText] = useState('');
   const [mood, setMood] = useState<number | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(box, text, editorMax);
   const [editing, setEditing] = useState<Entry | null>(null);
 
   // Group by local day: written entries + what got done that day; then by week.
@@ -81,13 +105,14 @@ export function Journal() {
       </header>
       <form onSubmit={save} className="journal-form">
         <textarea
+          ref={box}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="One line is enough."
           aria-label="Today's line"
           rows={2}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) save(e);
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && returnSaves()) save(e);
           }}
         />
         <div className="mood-row">
@@ -128,7 +153,7 @@ export function Journal() {
             <Icon name="sparkles" size={16} /> On this day
           </h2>
           {memories.map((m) => (
-            <button key={m.id} className="memory" onClick={() => setEditing(m)}>
+            <button key={m.id} className="memory" onClick={() => setEditing(m)} aria-label={`Open: ${m.text}`}>
               <span className="memory-when">{agoLabel(m.entry_date!, t)}</span>
               <span className="memory-text">
                 {m.mood ? MOODS[m.mood - 1] + ' ' : ''}
@@ -155,7 +180,10 @@ export function Journal() {
                   <span className="jmood" aria-hidden="true">
                     {e.mood ? MOODS[e.mood - 1] : ''}
                   </span>
-                  <span className="jtext">{e.text}</span>
+                  <span className="jbody">
+                    <span className="jtext">{e.text}</span>
+                    {isLong(e.text) && <span className="jmore">Read all</span>}
+                  </span>
                 </button>
               ))}
               {v.done.length > 0 && (
@@ -196,12 +224,7 @@ function EntrySheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   });
-  useEffect(() => {
-    const a = area.current;
-    if (!a) return;
-    a.style.height = 'auto';
-    a.style.height = a.scrollHeight + 'px';
-  }, [text]);
+  useAutoGrow(area, text);
   useEffect(() => {
     if (matchMedia('(pointer: fine)').matches) area.current?.focus();
   }, []);

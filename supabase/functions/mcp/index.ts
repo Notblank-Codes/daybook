@@ -144,7 +144,8 @@ export function daybookServer(db: SupabaseClient, userId: string) {
     due_on: r.due_on ?? undefined,
     remind_at: r.remind_at ?? undefined,
     focus_today: r.focused_on ? true : undefined,
-    repeats: r.recurrence_rule ?? undefined,
+    // Done copies of a repeating to-do keep only `SERIES=<id>`; only a rule with FREQ repeats.
+    repeats: /FREQ=/i.test(r.recurrence_rule ?? '') ? r.recurrence_rule : undefined,
     notes: r.notes ?? undefined,
   });
 
@@ -294,7 +295,7 @@ export function daybookServer(db: SupabaseClient, userId: string) {
     async ({ id: itemId }) => {
       const { data: item } = await db.from('items').select('id, title, status, recurrence_rule').eq('id', itemId).is('deleted_at', null).maybeSingle();
       if (!item) return fail('No item with that id.');
-      if (item.recurrence_rule) return fail(`"${item.title}" repeats. Tick it off in the Daybook app so the next one is made.`);
+      if (/FREQ=/i.test(item.recurrence_rule ?? '') && item.status !== 'done') return fail(`"${item.title}" repeats. Tick it off in the Daybook app so the next one is made.`);
       if (item.status === 'done') return ok(`"${item.title}" was already done.`);
       const ts = now();
       const { error } = await db.from('items').update({ status: 'done', completed_at: ts, updated_at: ts }).eq('id', itemId);

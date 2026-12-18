@@ -2,7 +2,7 @@
 import { db } from './db';
 import type { Parsed, ItemKind } from '../core/parse';
 import { atTime, timeOf, today } from '../core/dates';
-import { nextDue, parseRule } from '../core/recur';
+import { doneMarker, formatRule, nextDue, parseRule } from '../core/recur';
 import { positionWrites } from '../core/order';
 import type { ItemRow as ItemRowFull } from './schema';
 
@@ -201,7 +201,8 @@ export async function updateItem(id: string, f: ItemFields) {
 
 /**
  * Complete an item. A repeating one hands its rule to a fresh copy on the next date (so today's
- * done row stays in history). Returns the new copy, so undo can remove it.
+ * done row stays in history, tagged with the series id). Once the rule's end date has passed no
+ * copy is made. Returns the new copy, so undo can remove it.
  */
 export async function completeItem(id: string): Promise<{ id: string; dueOn: string } | null> {
   const item = await db.getOptional<ItemRowFull>(`SELECT * FROM items WHERE id = ?`, [id]);
@@ -211,20 +212,64 @@ export async function completeItem(id: string): Promise<{ id: string; dueOn: str
     return null;
   }
   const ts = now();
+  const series = rule.series ?? id;
   const nextOn = nextDue(rule, item.due_on, today());
+  if (!nextOn) {
+    await db.execute(`UPDATE items SET status = 'done', completed_at = ?, recurrence_rule = ?, updated_at = ? WHERE id = ?`, [ts, doneMarker(series), ts, id]);
+    return null;
+  }
   const nextRemind = item.remind_at ? atTime(nextOn, timeOf(item.remind_at)) : null;
   const copy = newId();
   await db.writeTransaction(async (tx) => {
-    await tx.execute(`UPDATE items SET status = 'done', completed_at = ?, recurrence_rule = NULL, updated_at = ? WHERE id = ?`, [ts, ts, id]);
+    await tx.execute(`UPDATE items SET status = 'done', completed_at = ?, recurrence_rule = ?, updated_at = ? WHERE id = ?`, [ts, doneMarker(series), ts, id]);
     await tx.execute(
       `INSERT INTO items (id, type, title, notes, status, due_on, remind_at, remind_before, recurrence_rule, plan_id, list_group,
          price_minor, currency, quantity, unit, price_basis, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [copy, item.type, item.title, item.notes, nextOn, nextRemind, item.remind_before, item.recurrence_rule, item.plan_id,
+      [copy, item.type, item.title, item.notes, nextOn, nextRemind, item.remind_before, formatRule({ ...rule, series }), item.plan_id,
         item.list_group, item.price_minor, item.currency, item.quantity, item.unit, item.price_basis, ts, ts],
     );
   });
   return { id: copy, dueOn: nextOn };
+}
+
+/** Done rows of a repeating to-do's series (older ones made before series ids: same title, no rule). */
+export const seriesDoneSql = `SELECT id, completed_at FROM items WHERE deleted_at IS NULL AND status = 'done' AND type = ?
+  AND (recurrence_rule = ? OR (recurrence_rule IS NULL AND title = ?)) ORDER BY completed_at`;
+
+/**
+ * Tick one day off a repeating to-do from its check-off grid. A past day just gets a done row in
+ * the series. The day the open copy is due (or any day after it, up to today) also moves the open
+ * copy on to its next date, as ticking it off in the list would; past the end date it is finished.
+ * The open row keeps its id, so the editor stays open on it. Returns its new due date, or null.
+ */
+export async function markDay(id: string, day: string): Promise<{ dueOn: string | null; finished: boolean }> {
+  const item = await db.getOptional<ItemRowFull>(`SELECT * FROM items WHERE id = ?`, [id]);
+  const rule = parseRule(item?.recurrence_rule);
+  if (!item || !rule) return { dueOn: item?.due_on ?? null, finished: false };
+  const ts = now();
+  const t = today();
+  const series = rule.series ?? id;
+  const doneAt = day === t ? ts : new Date(`${day}T12:00:00`).toISOString();
+  const current = !item.due_on || item.due_on <= day;
+  const nextOn = current ? nextDue(rule, item.due_on ?? day, t) : item.due_on;
+  if (current && !nextOn) {
+    await db.execute(`UPDATE items SET status = 'done', completed_at = ?, recurrence_rule = ?, updated_at = ? WHERE id = ?`, [doneAt, doneMarker(series), ts, id]);
+    return { dueOn: null, finished: true };
+  }
+  await db.writeTransaction(async (tx) => {
+    await tx.execute(
+      `INSERT INTO items (id, type, title, status, due_on, completed_at, recurrence_rule, plan_id, created_at, updated_at)
+       VALUES (?, ?, ?, 'done', ?, ?, ?, ?, ?, ?)`,
+      [newId(), item.type, item.title, day, doneAt, doneMarker(series), item.plan_id, ts, ts],
+    );
+    const remind = current && item.remind_at && nextOn ? atTime(nextOn, timeOf(item.remind_at)) : item.remind_at;
+    await tx.execute(
+      `UPDATE items SET due_on = ?, remind_at = ?, focused_on = CASE WHEN ? THEN NULL ELSE focused_on END, recurrence_rule = ?, updated_at = ? WHERE id = ?`,
+      [nextOn, remind, current ? 1 : 0, formatRule({ ...rule, series }), ts, id],
+    );
+  });
+  return { dueOn: nextOn ?? null, finished: false };
 }
 
 export const activePlansSql = `SELECT id, title FROM plans WHERE deleted_at IS NULL AND archived_at IS NULL ORDER BY created_at`;

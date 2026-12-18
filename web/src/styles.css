@@ -174,7 +174,7 @@ h2 {
 
 /* ---------- journal ---------- */
 .journal-form textarea {
-  width: 100%; border-radius: var(--ds-radius-card); border: var(--ds-hairline) solid var(--ds-border); background: var(--ds-surface-1);
+  display: block; min-height: calc(var(--ds-lh-lg) * 2 + var(--ds-space-3) * 2); overflow-y: hidden; width: 100%; border-radius: var(--ds-radius-card); border: var(--ds-hairline) solid var(--ds-border); background: var(--ds-surface-1);
   padding: var(--ds-space-3) var(--ds-space-4); font-family: var(--ds-font-serif); font-size: var(--ds-text-lg); line-height: var(--ds-lh-lg); resize: none; outline: none;
 }
 .journal-form textarea::placeholder { color: var(--ds-text-tertiary); }
@@ -313,7 +313,12 @@ h2 {
 .journal .jentry { display: flex; gap: var(--ds-space-2); align-items: baseline; width: 100%; text-align: left; margin: 0; padding: var(--ds-space-2) var(--ds-space-2); margin-left: calc(var(--ds-space-2) * -1); border-radius: var(--ds-radius-row); min-height: var(--ds-tap); }
 .journal .jentry:hover { background: var(--ds-surface-1); }
 .journal .jmood { margin: 0; min-width: 0; min-height: 0; width: 1.4em; font-size: var(--ds-text-lg); }
-.jtext { flex: 1; font-family: var(--ds-font-serif); font-size: var(--ds-text-lg); line-height: var(--ds-lh-lg); color: var(--ds-text-primary); overflow-wrap: anywhere; }
+.jbody { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.jtext { font-family: var(--ds-font-serif); font-size: var(--ds-text-lg); line-height: var(--ds-lh-lg); color: var(--ds-text-primary); overflow-wrap: anywhere; white-space: pre-line; }
+/* Long entries fold to a short preview on the list; tapping opens the whole entry. */
+.jtext, .memory-text, .glance-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.memory-text, .glance-quote { -webkit-line-clamp: 3; line-clamp: 3; }
+.jmore { font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); color: var(--ds-accent); }
 .mood-strip ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px; }
 .mood-strip li { display: grid; justify-items: center; gap: 2px; }
 .mood-strip button { width: 100%; aspect-ratio: 1; max-width: 44px; min-height: 22px; display: grid; place-items: center; border-radius: var(--ds-radius-sm); background: var(--ds-surface-1); border: var(--ds-hairline) solid var(--ds-border); }
@@ -494,3 +499,19 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: v
 .consent { max-width: 420px; margin: 0 auto; padding: calc(var(--ds-space-5) * 2) var(--ds-space-4); display: grid; gap: var(--ds-space-3); }
 .consent h1 { font-family: var(--ds-font-serif); font-weight: var(--ds-weight-medium); margin: 0; }
 .consent .signin { display: grid; gap: var(--ds-space-3); }
+
+/* ---------- repeating to-do check-offs ---------- */
+.checkoffs { margin: var(--ds-space-3) 0; }
+.checkoffs h3 { display: flex; justify-content: space-between; align-items: baseline; gap: var(--ds-space-2); margin: 0 0 var(--ds-space-2); font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); color: var(--ds-text-primary); }
+.checkoffs h3 span { font-weight: var(--ds-weight-regular, 400); color: var(--ds-text-secondary); }
+.checkoff-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--ds-space-1); }
+.co-head { text-align: center; font-size: var(--ds-text-xs); color: var(--ds-text-secondary); }
+.co {
+  min-height: 40px; display: grid; place-items: center; border-radius: var(--ds-radius-row); font-size: var(--ds-text-sm); font-variant-numeric: tabular-nums;
+  color: var(--ds-text-secondary); background: transparent; border: var(--ds-hairline) dashed var(--ds-border);
+}
+.co-planned { border-style: solid; border-color: var(--ds-control-border); color: var(--ds-text-primary); background: var(--ds-surface-1); }
+.co-today { box-shadow: inset 0 0 0 1.5px var(--ds-accent); }
+.co-on { background: var(--ds-accent); border-color: var(--ds-accent); color: var(--ds-on-accent); }
+.co:disabled { cursor: default; opacity: .55; }
+.co:not(:disabled):hover { border-color: var(--ds-accent); }

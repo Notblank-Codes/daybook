@@ -5,7 +5,7 @@ import { withUndo } from '../data/undo';
 import { lineTotal } from '../core/buy';
 import { addDays, atTime, friendlyDate, friendlyTime, timeOf, today } from '../core/dates';
 import { isSwipe, swipeAction, swipeOffset } from '../core/swipe';
-import { describeRule, parseRule } from '../core/recur';
+import { describeRule, parseRule, periodProgress } from '../core/recur';
 import { formatNaira } from '../core/parse';
 import { haptic } from './feedback';
 import { Icon } from '../ds/icons';
@@ -109,7 +109,7 @@ export function ItemRow({
   if (item.list_group && showGroup) meta.push(item.list_group);
   if (item.plan_title) meta.push(item.plan_title);
   const rule = parseRule(item.recurrence_rule);
-  if (rule) meta.push(describeRule(rule, item.due_on));
+  if (rule) meta.push(periodProgress(rule, item.due_on ?? today()) ?? describeRule(rule, item.due_on));
 
   return (
     <li
