@@ -141,6 +141,13 @@ Set in Cloudflare Pages (Settings, Variables and secrets, type Text, used at bui
   - Settings shows "Use with Claude" with the address to paste.
   - Test: local stack (`npx supabase start` with oauth_server on; run the function with local `deno run -A` since the edge container doesn't trust the egress proxy CA), web build pointed at it, then `/tmp/claude-0/flow.cjs` (25 checks). Re-create from the thread if lost.
 
+## Fixes from Delodun's in-app list (2026-12-18)
+- Journal: long entries fold to 4 lines on the list (3 on On this day and the Today side panel) with "Read all"; the write box grows with the text up to 60% of the screen. On touch screens Return makes a new line; on a Mac keyboard Return saves.
+- Repeats (`core/recur.ts`): added Every year, and a set period ("Ends": after 1 week/2 weeks/1 month/3 months or on a date) stored as `START=`/`UNTIL=` in `recurrence_rule` (no schema change). Rows show "Day 5 of 30". No copy is made after the last day.
+- Series: open copies carry `SERIES=<first id>`; done copies keep only `SERIES=<id>` (no FREQ, so not repeating). The item editor shows a check-off grid (`CheckOffs` in `ui/ItemSheet.tsx`); tapping a day calls `markDay`. Done rows from before series ids are matched by title.
+- `supabase/functions/mcp` treats only rules with `FREQ=` as repeating; takes effect on the next deploy of that function.
+- Check script: `/tmp/claude-0/fix1218.cjs` (58 checks). Re-create from the thread if lost.
+
 ## Known issues / next up
 - Capture reads `₦45k`, `n45k`, `@45k`, and on Buy lines also a bare `45k`. A bare `45000` stays in the title (could be a quantity).
 - iPhone: no vibration (Safari has no vibration API); animation carries the feedback.
